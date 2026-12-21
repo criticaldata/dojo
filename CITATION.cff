@@ -1,0 +1,14 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it using the metadata below."
+title: "Dojo: Distributed Open Justice Oversight"
+type: software
+version: "0.0.1"
+license: MIT
+repository-code: "https://github.com/criticaldata/dojo"
+url: "https://criticaldata.github.io/dojo/"
+abstract: "Local-first, reproducible shortcut auditing for clinical imaging embeddings, built on ShortKit-ML by MIT Critical Data."
+authors:
+  - family-names: "Cajas Ordóñez"
+    given-names: "Sebastian"
+    email: "sebasmos@mit.edu"
+    affiliation: "MIT Critical Data"
