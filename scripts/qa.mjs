@@ -6,7 +6,7 @@ const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
 
 const expectedSections = ['home', 'what-is-dojo', 'architecture', 'try-v0', 'team', 'contact'];
-const requiredFiles = ['index.html', 'styles.css', 'script.js', 'favicon.svg', '404.html', 'robots.txt', 'CITATION.cff'];
+const requiredFiles = ['index.html', 'styles.css', 'script.js', 'favicon.svg', '404.html', 'robots.txt', 'CITATION.cff', 'demo/example-report.html'];
 const html = await readFile('index.html', 'utf8');
 const css = await readFile('styles.css', 'utf8');
 const script = await readFile('script.js', 'utf8');
