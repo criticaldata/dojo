@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 from pathlib import Path
 
 import numpy as np
@@ -169,4 +170,46 @@ def test_rerun_missing_record_file_exits_nonzero(
 ) -> None:
     rc = cli.main(["rerun", str(tmp_path / "does-not-exist.json")])
     assert rc == 1
+    assert "Error:" in capsys.readouterr().err
+
+
+def test_rerun_malformed_record_fields_exit_cleanly(
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    base: dict[str, object] = {
+        "schema_version": "0.1",
+        "dojo_version": "0.0.1",
+        "created_utc": "2026-01-01T00:00:00Z",
+        "command": "dojo audit --demo --out runs/demo",
+        "inputs": {"synthetic": {"kind": "selftest"}},
+        "environment": {},
+        "config": {"n_permutations": 10, "alpha": 0.05, "seed": 0, "quick": True},
+        "preflight": {"ok": True, "checks": []},
+        "selftest": None,
+        "audit": None,
+        "verdict": {"status": "insufficient_evidence", "reason": "x", "conditions": "y"},
+        "limitations": [],
+        "runtime": {"seconds": 0.1, "peak_memory_mb": 1.0},
+    }
+
+    bad_cfg = dict(base, config="not-an-object")
+    p_cfg = tmp_path / "bad_cfg.json"
+    p_cfg.write_text(json.dumps(bad_cfg), encoding="utf-8")
+    capsys.readouterr()
+    assert cli.main(["rerun", str(p_cfg)]) == 1
+    assert "Error:" in capsys.readouterr().err
+
+    bad_pf = dict(base, preflight=None)
+    p_pf = tmp_path / "bad_pf.json"
+    p_pf.write_text(json.dumps(bad_pf), encoding="utf-8")
+    capsys.readouterr()
+    assert cli.main(["rerun", str(p_pf)]) == 1
+    assert "Error:" in capsys.readouterr().err
+
+    bad_syn = dict(base, inputs={"synthetic": {"strength": "invalid"}})
+    p_syn = tmp_path / "bad_syn.json"
+    p_syn.write_text(json.dumps(bad_syn), encoding="utf-8")
+    capsys.readouterr()
+    assert cli.main(["rerun", str(p_syn)]) == 1
     assert "Error:" in capsys.readouterr().err

@@ -328,3 +328,19 @@ def test_selftest_out_and_seeds_modes(
     rates_out = capsys.readouterr().out
     assert "Dojo self-test calibration" in rates_out
     assert "Overall battery ok: 3/3 (100.0%)" in rates_out
+
+
+def test_out_path_pointing_to_existing_file_exits_cleanly(
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    blocker = tmp_path / "existing-file"
+    blocker.write_text("not a directory", encoding="utf-8")
+
+    capsys.readouterr()
+    assert cli.main(["audit", "--demo", "--quick", "--out", str(blocker)]) == 1
+    assert "not a directory" in capsys.readouterr().err
+
+    capsys.readouterr()
+    assert cli.main(["selftest", "--quick", "--out", str(blocker)]) == 1
+    assert "not a directory" in capsys.readouterr().err
