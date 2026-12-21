@@ -273,3 +273,22 @@ def test_load_inputs_preserves_missing_values(tmp_path: Path) -> None:
     assert loaded["inputs"]["attribute"]["n"] == 3
     assert loaded["inputs"]["attribute"]["groups"] == {"GroupA": 1, "GroupB": 1}
     assert pd.isna(loaded["A"][1])
+
+
+def test_load_npy_rejects_corrupted_pickled_and_npz(tmp_path: Path) -> None:
+    trunc = tmp_path / "trunc.npy"
+    trunc.write_bytes(b"\x93NUMPY\x01\x00")
+    with pytest.raises(ValueError, match="Could not load .npy file"):
+        load_embeddings(trunc)
+
+    pickled = tmp_path / "pickled.npy"
+    np.save(pickled, np.array([{"k": 1}], dtype=object), allow_pickle=True)
+    with pytest.raises(ValueError, match="without pickle"):
+        load_embeddings(pickled)
+
+    npz_src = tmp_path / "archive.npz"
+    np.savez(npz_src, E=np.zeros((4, 3), dtype=np.float32))
+    disguised = tmp_path / "disguised.npy"
+    disguised.write_bytes(npz_src.read_bytes())
+    with pytest.raises(ValueError, match="\\.npz archive"):
+        load_embeddings(disguised)

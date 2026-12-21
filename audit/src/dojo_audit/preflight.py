@@ -170,32 +170,42 @@ def _group_counts(a_arr: np.ndarray) -> dict[str, int]:
     return dict(sorted(counts.items()))
 
 
-def _check_attribute_groups(counts: dict[str, int]) -> dict[str, str]:
+def _check_attribute_groups(
+    counts: dict[str, int],
+    *,
+    after_majority: bool = False,
+) -> dict[str, str]:
     n_groups = len(counts)
     if n_groups < 2:
+        prefix = "After patient majority vote, attribute" if after_majority else "Attribute"
         return _check(
             "attribute_groups",
             "fail",
-            f"Attribute must have at least 2 groups, found {n_groups}.",
+            f"{prefix} must have at least 2 groups, found {n_groups}.",
         )
     return _check("attribute_groups", "pass", f"Attribute has {n_groups} groups.")
 
 
-def _check_group_sizes(counts: dict[str, int]) -> dict[str, str]:
+def _check_group_sizes(
+    counts: dict[str, int],
+    *,
+    after_majority: bool = False,
+) -> dict[str, str]:
     if not counts:
         return _check("group_sizes", "fail", "No valid attribute groups found.")
     smallest_name, smallest_size = min(counts.items(), key=lambda pair: (pair[1], pair[0]))
+    prefix = "After patient majority vote, smallest" if after_majority else "Smallest"
     if smallest_size < _MIN_GROUP_FAIL:
         return _check(
             "group_sizes",
             "fail",
-            f"Smallest attribute group '{smallest_name}' has {smallest_size} rows (minimum required is {_MIN_GROUP_FAIL}).",
+            f"{prefix} attribute group '{smallest_name}' has {smallest_size} rows (minimum required is {_MIN_GROUP_FAIL}).",
         )
     if smallest_size < _MIN_GROUP_WARN:
         return _check(
             "group_sizes",
             "warn",
-            f"Smallest attribute group '{smallest_name}' has {smallest_size} rows (recommended minimum is {_MIN_GROUP_WARN}).",
+            f"{prefix} attribute group '{smallest_name}' has {smallest_size} rows (recommended minimum is {_MIN_GROUP_WARN}).",
         )
     return _check(
         "group_sizes",
@@ -328,17 +338,31 @@ def run_preflight(
     y_arr = np.asarray(Y)
     a_arr = np.asarray(A)
     g_arr = None if groups is None else np.asarray(groups)
+    shapes_check = _check_shapes(e_arr, y_arr, a_arr, g_arr)
+    missing_check = _check_missing(e_arr, y_arr, a_arr, g_arr)
+    patient_check = _check_patient_consistency(a_arr, g_arr)
+
+    after_majority = False
     counts = _group_counts(a_arr)
+    if (
+        g_arr is not None
+        and shapes_check["status"] == "pass"
+        and missing_check["status"] == "pass"
+        and patient_check["status"] == "warn"
+    ):
+        harmonized, _ = apply_patient_majority(a_arr, g_arr)
+        counts = _group_counts(harmonized)
+        after_majority = True
 
     checks = [
-        _check_shapes(e_arr, y_arr, a_arr, g_arr),
-        _check_missing(e_arr, y_arr, a_arr, g_arr),
+        shapes_check,
+        missing_check,
         _check_embeddings_finite(e_arr),
         _check_labels_binary(y_arr),
-        _check_attribute_groups(counts),
-        _check_group_sizes(counts),
+        _check_attribute_groups(counts, after_majority=after_majority),
+        _check_group_sizes(counts, after_majority=after_majority),
         _check_sample_size(e_arr),
-        _check_patient_consistency(a_arr, g_arr),
+        patient_check,
         _check_fingerprints(fingerprints),
     ]
     ok = all(item["status"] != "fail" for item in checks)

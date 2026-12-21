@@ -188,6 +188,13 @@ def _execute_pipeline(
     return preflight, selftest_block, audit_block, verdict_block
 
 
+def _validate_out_dir(out_value: str) -> Path:
+    out_dir = Path(out_value).expanduser()
+    if out_dir.exists() and not out_dir.is_dir():
+        raise ValueError(f"Output path exists and is not a directory: {out_dir}")
+    return out_dir
+
+
 def _write_outputs(record: dict[str, Any], out_dir: Path) -> tuple[Path, Path]:
     out_dir.mkdir(parents=True, exist_ok=True)
     record_path = write_record(record, out_dir / "record.json")
@@ -232,6 +239,12 @@ def _run_audit_command(args: argparse.Namespace, argv: list[str]) -> int:
             file=sys.stderr,
         )
         return 2
+
+    try:
+        out_dir = _validate_out_dir(args.out)
+    except ValueError as exc:
+        print(f"Error: {exc}", file=sys.stderr)
+        return 1
 
     n_permutations = int(args.permutations)
     n_permutations_probe = n_permutations if args.quick else max(500, n_permutations)
@@ -355,7 +368,11 @@ def _run_audit_command(args: argparse.Namespace, argv: list[str]) -> int:
         verdict=verdict_block,
         runtime=runtime,
     )
-    record_path, report_path = _write_outputs(rec, Path(args.out))
+    try:
+        record_path, report_path = _write_outputs(rec, out_dir)
+    except OSError as exc:
+        print(f"Error: could not write outputs to {out_dir}: {exc}", file=sys.stderr)
+        return 1
 
     print(f"Verdict: {verdict_block['status'].upper()}")
     print(f"Reason: {verdict_block['reason']}")
@@ -419,6 +436,12 @@ def _run_selftest_command(args: argparse.Namespace, argv: list[str]) -> int:
         )
         _print_rates_table(rates, runtime)
         return 0
+
+    try:
+        out_dir = _validate_out_dir(args.out)
+    except ValueError as exc:
+        print(f"Error: {exc}", file=sys.stderr)
+        return 1
 
     config: dict[str, Any] = {
         "n_permutations": n_permutations,
@@ -484,7 +507,11 @@ def _run_selftest_command(args: argparse.Namespace, argv: list[str]) -> int:
         verdict=verdict_block,
         runtime=runtime,
     )
-    record_path, report_path = _write_outputs(rec, Path(args.out))
+    try:
+        record_path, report_path = _write_outputs(rec, out_dir)
+    except OSError as exc:
+        print(f"Error: could not write outputs to {out_dir}: {exc}", file=sys.stderr)
+        return 1
 
     status = "PASSED" if selftest_block["ok"] else "FAILED"
     print(f"Self-test: {status} ({'quick' if quick else 'full'} mode)")
@@ -547,18 +574,29 @@ def _reconstruct_synthetic_dataset(
     syn_meta: dict[str, Any],
     fallback_seed: int,
 ) -> dict[str, Any]:
-    syn_seed = int(syn_meta.get("seed", fallback_seed))
+    try:
+        syn_seed = int(syn_meta.get("seed", fallback_seed))
+    except (TypeError, ValueError) as exc:
+        raise ValueError(f"Record synthetic seed is invalid: {exc}") from exc
     is_demo = bool(syn_meta.get("demo")) or (
         syn_meta.get("task") == "pleural effusion" and syn_meta.get("attribute_name") == "race"
     )
     if is_demo:
         return make_demo(seed=syn_seed)
-    emb_meta = inputs_block.get("embeddings") or {}
-    shape = emb_meta.get("shape") or [600, 64]
-    n_val = int(syn_meta.get("n", shape[0]))
-    d_val = int(syn_meta.get("d", shape[1]))
-    strength = float(syn_meta.get("strength", 0.0))
-    attr_groups = (inputs_block.get("attribute") or {}).get("groups") or {}
+    emb_meta = inputs_block.get("embeddings")
+    raw_shape = emb_meta.get("shape") if isinstance(emb_meta, dict) else None
+    shape: list[Any] = raw_shape if isinstance(raw_shape, list) and len(raw_shape) == 2 else [600, 64]
+    raw_n: Any = syn_meta.get("n", shape[0])
+    raw_d: Any = syn_meta.get("d", shape[1])
+    raw_strength: Any = syn_meta.get("strength", 0.0)
+    try:
+        n_val = int(raw_n)
+        d_val = int(raw_d)
+        strength = float(raw_strength)
+    except (TypeError, ValueError) as exc:
+        raise ValueError(f"Record synthetic metadata contains invalid numeric values: {exc}") from exc
+    attr_entry = inputs_block.get("attribute")
+    attr_groups = attr_entry.get("groups") if isinstance(attr_entry, dict) else None
     n_groups_attr = max(2, len(attr_groups)) if isinstance(attr_groups, dict) else 2
     patients = bool(syn_meta.get("patients", inputs_block.get("groups") is not None))
     return make_dataset(
@@ -572,10 +610,30 @@ def _reconstruct_synthetic_dataset(
 
 
 def _rerun_config(original: dict[str, Any]) -> dict[str, Any]:
-    raw_cfg = dict(original.get("config") or {})
+    raw_cfg_val = original.get("config")
+    if raw_cfg_val is None:
+        raw_cfg: dict[str, Any] = {}
+    elif isinstance(raw_cfg_val, dict):
+        raw_cfg = dict(raw_cfg_val)
+    else:
+        raise ValueError("Record config block must be a JSON object.")
     orig_selftest = original.get("selftest")
-    n_permutations = int(raw_cfg.get("n_permutations", 200))
-    raw_probe = raw_cfg.get("n_permutations_probe")
+    if orig_selftest is not None and not isinstance(orig_selftest, dict):
+        raise ValueError("Record selftest block must be a JSON object or null.")
+    try:
+        n_permutations = int(raw_cfg.get("n_permutations", 200))
+        raw_probe = raw_cfg.get("n_permutations_probe")
+        n_permutations_probe = int(raw_probe) if raw_probe is not None else n_permutations
+        alpha = float(raw_cfg.get("alpha", 0.05))
+        seed = int(raw_cfg.get("seed", 0))
+        n_folds = int(raw_cfg.get("n_folds", _DEFAULT_N_FOLDS))
+        cv_repeats = int(raw_cfg.get("cv_repeats", _DEFAULT_CV_REPEATS))
+        n_bootstrap = int(raw_cfg.get("n_bootstrap", _DEFAULT_N_BOOTSTRAP))
+    except (TypeError, ValueError) as exc:
+        raise ValueError(f"Record config contains invalid numeric parameter: {exc}") from exc
+    validation_error = _validate_common_args(n_permutations, alpha)
+    if validation_error is not None:
+        raise ValueError(f"Record config is invalid: {validation_error}")
     quick = bool(
         raw_cfg.get(
             "quick",
@@ -584,12 +642,12 @@ def _rerun_config(original: dict[str, Any]) -> dict[str, Any]:
     )
     return {
         "n_permutations": n_permutations,
-        "n_permutations_probe": int(raw_probe) if raw_probe is not None else n_permutations,
-        "alpha": float(raw_cfg.get("alpha", 0.05)),
-        "seed": int(raw_cfg.get("seed", 0)),
-        "n_folds": int(raw_cfg.get("n_folds", _DEFAULT_N_FOLDS)),
-        "cv_repeats": int(raw_cfg.get("cv_repeats", _DEFAULT_CV_REPEATS)),
-        "n_bootstrap": int(raw_cfg.get("n_bootstrap", _DEFAULT_N_BOOTSTRAP)),
+        "n_permutations_probe": n_permutations_probe,
+        "alpha": alpha,
+        "seed": seed,
+        "n_folds": n_folds,
+        "cv_repeats": cv_repeats,
+        "n_bootstrap": n_bootstrap,
         "quick": quick,
         "skip_selftest": orig_selftest is None,
     }
@@ -608,12 +666,21 @@ def _run_rerun_command(args: argparse.Namespace, argv: list[str]) -> int:
         print("Error: record is missing a valid inputs block.", file=sys.stderr)
         return 1
 
-    config = _rerun_config(original)
+    try:
+        config = _rerun_config(original)
+    except ValueError as exc:
+        print(f"Error: invalid record {record_path}: {exc}", file=sys.stderr)
+        return 1
+
     orig_selftest = original.get("selftest")
     orig_audit = original.get("audit")
     syn_meta = orig_inputs.get("synthetic")
 
     if isinstance(syn_meta, dict) and syn_meta.get("kind") == "selftest":
+        orig_preflight = original.get("preflight")
+        if not isinstance(orig_preflight, dict):
+            print("Error: record is missing a valid preflight block.", file=sys.stderr)
+            return 1
         selftest_fn = _make_selftest_audit_fn(
             n_permutations=int(config["n_permutations"]),
             seed=int(config["seed"]),
@@ -628,7 +695,7 @@ def _run_rerun_command(args: argparse.Namespace, argv: list[str]) -> int:
             seed=int(config["seed"]),
             quick=bool(config["quick"]),
         )
-        preflight = dict(original["preflight"])
+        preflight = dict(orig_preflight)
         verdict_block = decide(
             preflight,
             st_only_block,
@@ -649,7 +716,11 @@ def _run_rerun_command(args: argparse.Namespace, argv: list[str]) -> int:
         )
     else:
         if isinstance(syn_meta, dict):
-            dataset = _reconstruct_synthetic_dataset(orig_inputs, syn_meta, int(config["seed"]))
+            try:
+                dataset = _reconstruct_synthetic_dataset(orig_inputs, syn_meta, int(config["seed"]))
+            except ValueError as exc:
+                print(f"Error: invalid synthetic record {record_path}: {exc}", file=sys.stderr)
+                return 1
             E = dataset["E"]
             Y = dataset["Y"]
             A = dataset["A"]

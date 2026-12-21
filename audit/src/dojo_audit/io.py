@@ -99,12 +99,17 @@ def _series_to_array(series: pd.Series) -> np.ndarray:
 
 def _load_npy(file_path: Path) -> np.ndarray:
     try:
-        arr = np.load(file_path, allow_pickle=False)
-    except ValueError as exc:
-        raise ValueError(
-            f"Could not load {file_path.name} without pickle. Save arrays with standard numeric or Unicode dtypes."
-        ) from exc
-    return np.asarray(arr)
+        loaded = np.load(file_path, allow_pickle=False)
+    except (ValueError, EOFError, OSError) as exc:
+        if "pickle" in str(exc).lower():
+            raise ValueError(
+                f"Could not load {file_path.name} without pickle. Save arrays with standard numeric or Unicode dtypes."
+            ) from exc
+        raise ValueError(f"Could not load .npy file {file_path.name}: {exc}") from exc
+    if isinstance(loaded, np.lib.npyio.NpzFile):
+        loaded.close()
+        raise ValueError(f"{file_path.name} is an .npz archive, not a single .npy array.")
+    return np.asarray(loaded)
 
 
 def _to_float_matrix(raw: np.ndarray, file_path: Path) -> np.ndarray:
