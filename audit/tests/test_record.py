@@ -95,7 +95,25 @@ def _sample_record() -> dict[str, Any]:
     verdict = decide(preflight, selftest, audit)
     return build_record(
         command="dojo audit --demo --quick --out results/demo",
-        inputs={"synthetic": True, "n": 600},
+        inputs={
+            "task": "pleural effusion",
+            "attribute_name": "race",
+            "embeddings": {"path": None, "sha256": None, "shape": [600, 64]},
+            "labels": {"path": None, "sha256": None, "n": 600},
+            "attribute": {
+                "path": None,
+                "sha256": None,
+                "n": 600,
+                "groups": {"A": 300, "B": 300},
+            },
+            "groups": {"path": None, "sha256": None, "n_patients": 200},
+            "synthetic": {
+                "strength": 0.8,
+                "kind": "planted",
+                "seed": 0,
+                "description": "Synthetic data with a medium planted shortcut.",
+            },
+        },
         config={"seed": 0, "n_permutations": 200, "alpha": 0.05},
         preflight=preflight,
         selftest=selftest,
@@ -205,7 +223,22 @@ def test_example_record_fixture_is_valid() -> None:
     record = read_record(FIXTURE_PATH)
     assert record["schema_version"] == "0.1"
     assert record["limitations"] == list(LIMITATIONS)
-    assert record["inputs"]["synthetic"] is True
+    inputs = record["inputs"]
+    assert set(inputs.keys()) == {
+        "task",
+        "attribute_name",
+        "embeddings",
+        "labels",
+        "attribute",
+        "groups",
+        "synthetic",
+    }
+    assert set(inputs["embeddings"].keys()) == {"path", "sha256", "shape"}
+    assert set(inputs["labels"].keys()) == {"path", "sha256", "n"}
+    assert set(inputs["attribute"].keys()) == {"path", "sha256", "n", "groups"}
+    assert isinstance(inputs["attribute"]["groups"], dict)
+    assert set(inputs["groups"].keys()) == {"path", "sha256", "n_patients"}
+    assert set(inputs["synthetic"].keys()) == {"strength", "kind", "seed", "description"}
     detectors = {d["detector"]: d for d in record["audit"]["detectors"]}
     assert set(detectors.keys()) == {
         "probe",

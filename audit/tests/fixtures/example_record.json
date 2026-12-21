@@ -4,32 +4,40 @@
   "created_utc": "2026-01-15T12:00:00Z",
   "command": "dojo audit --demo --quick --out results/demo",
   "inputs": {
-    "synthetic": true,
-    "description": "Illustrative synthetic placeholder record for schema 0.1 validation.",
     "task": "pleural effusion",
     "attribute_name": "race",
-    "n": 600,
-    "embedding_dim": 64,
-    "n_patients": 200,
-    "groups": [
-      "Synthetic Group A",
-      "Synthetic Group B"
-    ],
-    "group_counts": {
-      "Synthetic Group A": 300,
-      "Synthetic Group B": 300
+    "embeddings": {
+      "path": null,
+      "sha256": null,
+      "shape": [
+        600,
+        64
+      ]
     },
-    "files": {
-      "embeddings": null,
-      "labels": null,
-      "attribute": null,
-      "groups": null
+    "labels": {
+      "path": null,
+      "sha256": null,
+      "n": 600
     },
-    "sha256": {
-      "embeddings": null,
-      "labels": null,
-      "attribute": null,
-      "groups": null
+    "attribute": {
+      "path": null,
+      "sha256": null,
+      "n": 600,
+      "groups": {
+        "Synthetic Group A": 300,
+        "Synthetic Group B": 300
+      }
+    },
+    "groups": {
+      "path": null,
+      "sha256": null,
+      "n_patients": 200
+    },
+    "synthetic": {
+      "strength": 0.8,
+      "kind": "planted",
+      "seed": 0,
+      "description": "Illustrative synthetic data placeholder with a medium planted shortcut for schema 0.1 validation."
     }
   },
   "environment": {
