@@ -1,10 +1,60 @@
-<p align="center"><img src="assets/dojo-logo.gif" alt="DOJO, Distributed Open Justice Oversight" width="560"></p>
+<p align="center">
+  <a href="https://criticaldata.github.io/dojo/">
+    <img src="assets/dojo-logo.gif" alt="DOJO, Distributed Open Justice Oversight" width="560">
+  </a>
+</p>
 
-# DOJO: Distributed Open Justice Oversight
+<p align="center">
+  <strong>Open, community-driven adversarial evaluation of clinical AI, led by <a href="https://criticaldata.mit.edu">MIT Critical Data</a>.</strong>
+</p>
 
-DOJO is an open, community-driven platform for continuous adversarial evaluation of clinical AI, led by [MIT Critical Data](https://criticaldata.mit.edu). It tests a health AI system as a system, across three connected planes: the data that shapes a model, the model itself, and the clinical workflow in which people rely on it. Findings stay linked to the model, data, evaluator, environment and re-test that produced them, so a claim about readiness can be traced and repeated.
+<p align="center">
+  <a href="https://github.com/criticaldata/dojo/actions/workflows/audit-tests.yml"><img src="https://github.com/criticaldata/dojo/actions/workflows/audit-tests.yml/badge.svg" alt="Audit Tests"></a>
+  <a href="https://www.python.org/downloads/"><img src="https://img.shields.io/badge/python-3.10--3.12-2f634e.svg" alt="Python 3.10-3.12"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-8f3f30.svg" alt="MIT License"></a>
+  <a href="https://criticaldata.github.io/dojo/"><img src="https://img.shields.io/badge/website-criticaldata.github.io%2Fdojo-25221f.svg" alt="Website"></a>
+</p>
 
-Website: [criticaldata.github.io/dojo](https://criticaldata.github.io/dojo/)
+---
+
+DOJO tests a health AI system as a system rather than celebrating an isolated benchmark score. Every finding stays linked to the model, data, evaluator, environment, and re-test that produced it, so claims about clinical readiness can be traced, inspected, and repeated across institutions.
+
+### Three Connected Planes
+
+| Plane | What DOJO evaluates |
+|---|---|
+| **01 / Data** | Cohort integrity, missingness, documentation inequity, data leakage, and spurious signals before they reach a model. |
+| **02 / Model** | Shortcut encoding, subgroup robustness, calibration, rare cases, shifted inputs, unsafe confidence, and abstention. |
+| **03 / Clinical workflow** | Interoperability, local infrastructure, human-AI interaction, and operational readiness in clinical context. |
+
+---
+
+## Version 0: Local Shortcut Audit
+
+Version 0 lives in [`audit/`](audit/) as the `dojo-audit` Python package. It runs local-first, reproducible shortcut audits on clinical imaging embeddings on CPU using [ShortKit-ML](https://github.com/criticaldata/ShortKit-ML). Nothing leaves your machine.
+
+### Hospital Workflow (5 Steps)
+
+1. **Frame the clinical question:** Choose a binary task and sensitive attribute (for example, whether race can be read from pleural effusion chest X-ray embeddings beyond what the task label explains).
+2. **Install locally on CPU:** Install `dojo-audit` on your hospital workstation or laptop with Python 3.10-3.12 and no GPU or external service required.
+3. **Point to local files:** Supply embeddings (`.npy`, `.csv`, or `.parquet`), binary task labels, sensitive attribute values, and optional patient IDs for patient-level splits.
+4. **Run preflight, self-test, and audit:** Dojo validates shapes and group sizes, verifies detector calibration against planted shortcuts and random decoys, and runs the ShortKit-ML conditional audit.
+5. **Inspect and verify reruns:** Review the single-page printable `report.html` and schema 0.1 `record.json` (with SHA-256 input fingerprints), and verify exact replay anytime with `dojo rerun`.
+
+### Quick Start
+
+```bash
+pip install "git+https://github.com/criticaldata/dojo.git#subdirectory=audit"
+dojo audit --demo --out runs/demo
+dojo rerun runs/demo/record.json
+```
+
+> **Synthetic data and scope:** The public `--demo` command and [`demo/example-report.html`](demo/example-report.html) run strictly offline on CPU using **synthetic data** generated locally; no clinical or credentialed data is stored in this repository. Version 0 is **detection only**: a flag indicates shortcut potential in the embeddings beyond what the task label explains, not proof that a deployed model relies on it.
+
+- Example report (synthetic data): [`demo/example-report.html`](demo/example-report.html) ([live preview](https://criticaldata.github.io/dojo/demo/example-report.html))
+- Full CLI reference, calibration rates, and adapter guide: [`audit/README.md`](audit/README.md)
+
+---
 
 ## Papers
 
@@ -16,14 +66,43 @@ Website: [criticaldata.github.io/dojo](https://criticaldata.github.io/dojo/)
 | ModaLens: Measuring Image Sensitivity in Report-Conditioned Medical VLMs | arXiv preprint, 2026 | [arXiv](https://arxiv.org/abs/2609.15635) · [code](https://github.com/criticaldata/MODALENS) |
 | Towards a Deterministic Math Solver for Clinical Language Models | NeurIPS 2026 Global South CV Workshop (accepted) | [arXiv](https://arxiv.org/abs/2609.10728) · [code](https://github.com/felipeocampoos/BODHI-Medcalc-NeurIPS) |
 
+---
+
+## Repository Layout
+
+| Path | Description |
+|---|---|
+| [`audit/`](audit/) | Version 0 Python package (`dojo-audit`), CLI, ShortKit-ML adapter, self-test battery, and test suite. |
+| [`demo/`](demo/) | Pre-generated synthetic example report (`demo/example-report.html`). |
+| `index.html`, `styles.css`, `script.js`, `assets/` | Static DOJO website published at [criticaldata.github.io/dojo](https://criticaldata.github.io/dojo/). |
+| `scripts/` | Pre-publish QA checks for site links, bibliography entries, and team metadata. |
+| [`CITATION.cff`](CITATION.cff) | Machine-readable citation metadata for the software. |
+
+---
+
 ## Contact
 
 - Leo Anthony Celi, Principal Investigator ([lceli@mit.edu](mailto:lceli@mit.edu))
 - Sebastián Cajas Ordóñez ([sebasmos@mit.edu](mailto:sebasmos@mit.edu))
 - Yehudhah Rodriguez ([yehudhah.rodriguez@yachaytech.edu.ec](mailto:yehudhah.rodriguez@yachaytech.edu.ec))
 
-Collaboration, contributions and institutional questions: [open an issue](https://github.com/criticaldata/dojo/issues).
+For collaboration, contributions, or institutional questions, [open an issue](https://github.com/criticaldata/dojo/issues).
 
-Repository layout: `index.html`, `styles.css`, `script.js` and `assets/` are the site; `scripts/` holds the QA checks run before publishing (links, bibliography, team entries); `docs/` holds working notes. Licensed under the MIT License.
+## Citation
 
-The site is static (HTML, CSS, JavaScript) and holds no clinical data, credentials, API keys or live evaluation services; never commit those here. It describes an evaluation concept and a contribution model, not a regulatory approval, a universal safety claim or a patient-outcome benefit.
+If you use DOJO or `dojo-audit` in your work, see [`CITATION.cff`](CITATION.cff) or cite:
+
+```bibtex
+@software{cajas_ordonez_dojo_2026,
+  author = {Cajas Ord{\'o}{\~n}ez, Sebastian},
+  title  = {Dojo: Distributed Open Justice Oversight},
+  year   = {2026},
+  url    = {https://github.com/criticaldata/dojo}
+}
+```
+
+## Scope and License
+
+The website is static (HTML, CSS, JavaScript) and holds no clinical data, credentials, API keys, or live evaluation services; never commit clinical or credentialed files to this repository. DOJO describes an evaluation framework and detection tooling, not a regulatory approval, a universal safety claim, or proof of patient-outcome benefit.
+
+Licensed under the [MIT License](LICENSE).

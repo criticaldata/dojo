@@ -5,8 +5,8 @@ import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
 
-const expectedSections = ['home', 'what-is-dojo', 'architecture', 'team', 'contact'];
-const requiredFiles = ['index.html', 'styles.css', 'script.js', 'favicon.svg', '404.html', 'robots.txt'];
+const expectedSections = ['home', 'what-is-dojo', 'architecture', 'try-v0', 'team', 'contact'];
+const requiredFiles = ['index.html', 'styles.css', 'script.js', 'favicon.svg', '404.html', 'robots.txt', 'sitemap.xml', 'CITATION.cff', 'demo/example-report.html'];
 const html = await readFile('index.html', 'utf8');
 const css = await readFile('styles.css', 'utf8');
 const script = await readFile('script.js', 'utf8');
@@ -34,7 +34,7 @@ for (const id of internalLinks) {
 assert(/<html\s+lang="en">/.test(html), 'Document language must be en');
 assert(/<meta\s+name="viewport"\s+content="width=device-width, initial-scale=1">/.test(html), 'Viewport meta tag is missing');
 assert(/<a\s+class="skip-link"\s+href="#main">/.test(html), 'Skip link is missing');
-assert((html.match(/<details\b/g) ?? []).length === 13, 'Bibliography should include thirteen expandable references after the DOJO paper');
+assert((html.match(/<details\b/g) ?? []).length === 10, 'Bibliography should include ten expandable references after the five featured papers');
 
 for (const anchor of html.matchAll(/<a\b[^>]*target="_blank"[^>]*>/g)) {
   assert(/rel="[^"]*noopener[^"]*noreferrer[^"]*"/.test(anchor[0]), 'Unsafe new-tab link: ' + anchor[0]);
@@ -79,11 +79,13 @@ for (const contentMarker of [
   'Distributed Open Justice Oversight (DOJO): A Community-Driven, Modality-Agnostic Platform for Adversarial Evaluation of Health AI',
   'https://papers.ssrn.com/sol3/papers.cfm?abstract_id=6676818',
   'Agents Catching Agents: Shortcut Cascades and Benchmark Gaming in Clinical Multi-Agent Systems',
+  'Silent Gaming and Observer Effects in the Evaluation of AI Agents',
   'ModaLens: Measuring Image Sensitivity in Report-Conditioned Medical VLMs',
   'Towards a Deterministic Math Solver for Clinical Language Models',
+  'https://ssrn.com/abstract=7805464',
   'https://arxiv.org/abs/2608.03744',
   'https://arxiv.org/abs/2609.15635',
-  'https://arxiv.org/html/2609.10728',
+  'https://arxiv.org/abs/2609.10728',
   'Sources of bias in artificial intelligence that perpetuate healthcare disparities—A global review',
   'Clinical artificial intelligence quality improvement: towards continual monitoring and updating of AI algorithms in healthcare',
   'The myth of generalisability in clinical research and machine learning in health care',
@@ -107,7 +109,7 @@ for (const contentMarker of [
   'Leo Celi',
   'mailto:lceli@mit.edu',
   'Sebastian Cajas',
-  'mailto:asebasmos@mit.edu',
+  'mailto:sebasmos@mit.edu',
   'Yehudhah Rodriguez',
   'mailto:yehudhah.rodriguez@yachaytech.edu.ec',
 ]) {
@@ -123,13 +125,32 @@ assert(html.includes('criticaldata.mit.edu'), 'Contact should retain the MIT Cri
 const architectureSection = html.match(/<section[^>]*id="architecture"[\s\S]*?<\/section>/)?.[0] ?? '';
 assert(!architectureSection.includes('data-institutional-mark="mit-critical-data"'), 'Architecture should not display the MIT Critical Data mark');
 
+const tryV0Section = html.match(/<section[^>]*id="try-v0"[\s\S]*?<\/section>/)?.[0] ?? '';
+for (const tryV0Marker of [
+  'Try version 0',
+  'pip install "git+https://github.com/criticaldata/dojo.git#subdirectory=audit"',
+  'dojo audit --demo --out runs/demo',
+  'dojo rerun runs/demo/record.json',
+  'demo/example-report.html',
+  'https://github.com/criticaldata/dojo/tree/main/audit',
+  'synthetic data',
+  'MLCommons',
+  'ShortKit-ML',
+  'https://github.com/criticaldata/ShortKit-ML',
+  'https://www.medrxiv.org/content/10.64898/2026.04.29.26352053v1',
+  'https://criticaldata.github.io/ShortKit-ML/',
+]) {
+  assert(tryV0Section.includes(tryV0Marker), 'Missing Try v0 marker: ' + tryV0Marker);
+}
+assert(!tryV0Section.includes('tree/v0/audit'), 'Try v0 section still contains a stale tree/v0 link');
+
 const teamSection = html.replaceAll('&amp;', '&').match(/<section[^>]*id="team"[\s\S]*?<\/section>/)?.[0] ?? '';
 for (const teamMarker of [
   'Research Team',
   'Principal Investigator',
   'Leo Celi',
   'Isaac Gavilanes',
-  'Julie CHASSERIAUD',
+  'Julie Chasseriaud',
   'Mohammad Shahin',
   'Sebastian Cajas',
   'Yehudhah Rodriguez',
@@ -149,7 +170,7 @@ for (const teamMarker of [
   'https://scholar.google.com/citations?user=j1aZ9oYAAAAJ&hl=en',
   'https://www.linkedin.com/in/sebasmos777?originalSubdomain=ie',
   'https://scholar.google.com/citations?hl=en&user=lNl9qGAAAAAJ',
-  'https://www.linkedin.com/in/yehudhah-kennedy-rodriguez-moran-27910b3b6?utm_source=share_via&utm_content=profile&utm_medium=member_ios',
+  'https://www.linkedin.com/in/yehudhah-kennedy-rodriguez-moran-27910b3b6',
 ]) {
   assert(teamSection.includes(teamMarker), 'Missing team marker: ' + teamMarker);
 }
@@ -185,14 +206,20 @@ console.log('PASS visual tokens, progressive enhancement, and content assertions
 
 let browser;
 try {
-  const localChrome = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
-  const executablePath = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE || (existsSync(localChrome) ? localChrome : undefined);
+  const chromeCandidates = [
+    '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
+    '/usr/bin/google-chrome',
+    '/usr/bin/chromium',
+  ];
+  const detectedChrome = chromeCandidates.find((candidate) => existsSync(candidate));
+  const executablePath = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE || detectedChrome;
   browser = await chromium.launch({
     headless: true,
     ...(executablePath ? { executablePath } : {}),
   });
+  const baseUrl = process.env.DOJO_QA_URL || 'http://127.0.0.1:4173/';
   const page = await browser.newPage({ viewport: { width: 320, height: 900 } });
-  await page.goto(process.env.DOJO_QA_URL || 'http://127.0.0.1:4173/', { waitUntil: 'domcontentloaded' });
+  await page.goto(baseUrl, { waitUntil: 'domcontentloaded' });
 
   const pageState = await page.evaluate(() => ({
     lang: document.documentElement.lang,
@@ -216,7 +243,7 @@ try {
   assert(pageState.sections.join('|') === expectedSections.join('|'), 'Browser section order assertion failed');
   assert(new Set(pageState.ids).size === pageState.ids.length, 'Browser IDs are not unique');
   assert(pageState.internalLinks.every((id) => pageState.ids.includes(id)), 'Browser found a broken internal anchor');
-  assert(pageState.details === 13, 'Browser bibliography reference count failed');
+  assert(pageState.details === 10, 'Browser bibliography reference count failed');
   assert(pageState.externalLinksSafe, 'Browser found an unsafe new-tab link');
   assert(pageState.scrollWidth <= pageState.clientWidth, 'Horizontal overflow at 320px: ' + pageState.scrollWidth + 'px');
   console.log('PASS browser structure and 320px overflow assertions');
@@ -235,6 +262,14 @@ try {
   await firstPaper.locator('summary').click();
   assert(await firstPaper.getAttribute('open') !== null, 'Bibliography detail did not open');
   console.log('PASS bibliography interaction assertions');
+
+  const reportUrl = new URL('demo/example-report.html', baseUrl).toString();
+  const reportResponse = await page.goto(reportUrl, { waitUntil: 'domcontentloaded' });
+  assert(reportResponse?.ok(), 'Example report did not load with HTTP 200');
+  const reportText = await page.evaluate(() => document.body.innerText);
+  assert(reportText.includes('SYNTHETIC DATA'), 'Example report is missing synthetic data badge');
+  assert(reportText.includes('dojo rerun runs/demo/record.json'), 'Example report is missing rerun verification command');
+  console.log('PASS example report browser assertions');
 } finally {
   await browser?.close();
 }
