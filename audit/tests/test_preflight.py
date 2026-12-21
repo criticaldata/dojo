@@ -250,3 +250,32 @@ def test_apply_patient_majority() -> None:
 
     with pytest.raises(ValueError, match="lengths disagree"):
         apply_patient_majority(np.array(["A", "B"]), np.array(["P1"]))
+
+
+def test_preflight_fails_when_patient_majority_collapses_groups() -> None:
+    rng = np.random.default_rng(7)
+    n = 240
+    E = rng.normal(size=(n, 8)).astype(np.float32)
+    Y = np.array([i % 2 for i in range(n)], dtype=np.int64)
+    G = np.repeat([f"PAT_{i:03d}" for i in range(80)], 3)
+    A_collapse = np.tile(["GroupA", "GroupA", "GroupB"], 80)
+
+    res_collapse = run_preflight(E, Y, A_collapse, groups=G)
+    assert res_collapse["ok"] is False
+    assert _find_check(res_collapse, "patient_consistency")["status"] == "warn"
+    attr_check = _find_check(res_collapse, "attribute_groups")
+    assert attr_check["status"] == "fail"
+    assert "majority vote" in attr_check["detail"]
+
+    A_shrink = np.array(["GroupA"] * 180 + ["GroupB"] * 60)
+    for pat_idx in range(60, 72):
+        start = pat_idx * 3
+        A_shrink[start] = "GroupA"
+        A_shrink[start + 1] = "GroupA"
+        A_shrink[start + 2] = "GroupB"
+    res_shrink = run_preflight(E, Y, A_shrink, groups=G)
+    assert res_shrink["ok"] is False
+    assert _find_check(res_shrink, "patient_consistency")["status"] == "warn"
+    size_check = _find_check(res_shrink, "group_sizes")
+    assert size_check["status"] == "fail"
+    assert "majority vote" in size_check["detail"]
