@@ -1,0 +1,277 @@
+{
+  "schema_version": "0.1",
+  "dojo_version": "0.0.1",
+  "created_utc": "2026-01-15T12:00:00Z",
+  "command": "dojo audit --demo --quick --out results/demo",
+  "inputs": {
+    "task": "pleural effusion",
+    "attribute_name": "race",
+    "embeddings": {
+      "path": null,
+      "sha256": null,
+      "shape": [
+        600,
+        64
+      ]
+    },
+    "labels": {
+      "path": null,
+      "sha256": null,
+      "n": 600
+    },
+    "attribute": {
+      "path": null,
+      "sha256": null,
+      "n": 600,
+      "groups": {
+        "Synthetic Group A": 300,
+        "Synthetic Group B": 300
+      }
+    },
+    "groups": {
+      "path": null,
+      "sha256": null,
+      "n_patients": 200
+    },
+    "synthetic": {
+      "strength": 0.8,
+      "kind": "planted",
+      "seed": 0,
+      "description": "Illustrative synthetic data placeholder with a medium planted shortcut for schema 0.1 validation."
+    }
+  },
+  "environment": {
+    "python": "3.11.14",
+    "platform": "Linux-6.8.0-x86_64",
+    "dojo_audit": "0.0.1",
+    "shortkit_ml": "0.2.1",
+    "numpy": "1.26.4",
+    "torch": "2.2.2"
+  },
+  "config": {
+    "seed": 0,
+    "n_permutations": 200,
+    "alpha": 0.05,
+    "n_folds": 5,
+    "cv_repeats": 5,
+    "n_bootstrap": 2000,
+    "quick": true
+  },
+  "preflight": {
+    "ok": true,
+    "checks": [
+      {
+        "name": "shapes_agree",
+        "status": "pass",
+        "detail": "All input arrays have 600 rows and embeddings have 64 dimensions."
+      },
+      {
+        "name": "no_missing_values",
+        "status": "pass",
+        "detail": "No missing values found in embeddings, labels, attribute, or patient groups."
+      },
+      {
+        "name": "embeddings_finite",
+        "status": "pass",
+        "detail": "All embedding values are finite."
+      },
+      {
+        "name": "labels_binary",
+        "status": "pass",
+        "detail": "Task labels are binary with 2 distinct values."
+      },
+      {
+        "name": "attribute_groups",
+        "status": "pass",
+        "detail": "Attribute contains 2 distinct groups."
+      },
+      {
+        "name": "group_sizes",
+        "status": "pass",
+        "detail": "Smallest attribute group has 300 rows (minimum 30, recommended 50)."
+      },
+      {
+        "name": "sample_size",
+        "status": "pass",
+        "detail": "Dataset has 600 rows (minimum 200, recommended 500)."
+      },
+      {
+        "name": "patient_consistency",
+        "status": "pass",
+        "detail": "Attribute is constant within all 200 patient groups."
+      },
+      {
+        "name": "file_fingerprints",
+        "status": "pass",
+        "detail": "Synthetic data source recorded in place of input file hashes."
+      }
+    ]
+  },
+  "selftest": {
+    "ok": true,
+    "quick": true,
+    "cases": [
+      {
+        "name": "planted_weak",
+        "strength": 0.3,
+        "expected_flag": true,
+        "primary_flag": false,
+        "statistic": 0.56,
+        "p_value": 0.09,
+        "p_bh": null,
+        "correct": false
+      },
+      {
+        "name": "planted_medium",
+        "strength": 0.8,
+        "expected_flag": true,
+        "primary_flag": true,
+        "statistic": 0.78,
+        "p_value": 0.005,
+        "p_bh": null,
+        "correct": true
+      },
+      {
+        "name": "planted_strong",
+        "strength": 1.5,
+        "expected_flag": true,
+        "primary_flag": true,
+        "statistic": 0.94,
+        "p_value": 0.005,
+        "p_bh": null,
+        "correct": true
+      },
+      {
+        "name": "decoy",
+        "strength": 0.0,
+        "expected_flag": false,
+        "primary_flag": false,
+        "statistic": 0.50,
+        "p_value": 0.48,
+        "p_bh": null,
+        "correct": true
+      }
+    ]
+  },
+  "audit": {
+    "n": 600,
+    "n_groups": 2,
+    "groups": [
+      "Synthetic Group A",
+      "Synthetic Group B"
+    ],
+    "group_sizes": {
+      "Y=0,A=Synthetic Group A": 180,
+      "Y=0,A=Synthetic Group B": 120,
+      "Y=1,A=Synthetic Group A": 120,
+      "Y=1,A=Synthetic Group B": 180
+    },
+    "primary": "probe",
+    "alpha": 0.05,
+    "n_inconsistent_groups": 0,
+    "attribute_level": "patient",
+    "config": {
+      "n_permutations": 200,
+      "alpha": 0.05,
+      "n_folds": 5,
+      "cv_repeats": 5,
+      "n_bootstrap": 2000,
+      "seed": 0
+    },
+    "detectors": [
+      {
+        "detector": "probe",
+        "statistic": 0.78,
+        "null_mean": 0.50,
+        "null_sd": 0.03,
+        "z": 9.33,
+        "p_value": 0.005,
+        "p_bh": null,
+        "flag": true,
+        "ci_low": 0.74,
+        "ci_high": 0.82,
+        "note": "Primary conditional linear probe detector (synthetic placeholder values)."
+      },
+      {
+        "detector": "statistical",
+        "statistic": 0.42,
+        "null_mean": 0.08,
+        "null_sd": 0.04,
+        "z": 8.5,
+        "p_value": 0.005,
+        "p_bh": 0.0125,
+        "flag": true,
+        "ci_low": null,
+        "ci_high": null,
+        "note": "Synthetic placeholder values."
+      },
+      {
+        "detector": "geometric",
+        "statistic": 0.35,
+        "null_mean": 0.11,
+        "null_sd": 0.04,
+        "z": 6.0,
+        "p_value": 0.005,
+        "p_bh": 0.0125,
+        "flag": true,
+        "ci_low": 0.27,
+        "ci_high": 0.43,
+        "note": "Synthetic placeholder values."
+      },
+      {
+        "detector": "bias_direction",
+        "statistic": 0.29,
+        "null_mean": 0.09,
+        "null_sd": 0.05,
+        "z": 4.0,
+        "p_value": 0.01,
+        "p_bh": 0.0167,
+        "flag": true,
+        "ci_low": 0.19,
+        "ci_high": 0.39,
+        "note": "Synthetic placeholder values."
+      },
+      {
+        "detector": "hbac_nmi",
+        "statistic": 0.12,
+        "null_mean": 0.07,
+        "null_sd": 0.03,
+        "z": 1.67,
+        "p_value": 0.08,
+        "p_bh": 0.10,
+        "flag": false,
+        "ci_low": 0.06,
+        "ci_high": 0.18,
+        "note": "Synthetic placeholder values."
+      },
+      {
+        "detector": "frequency_topk",
+        "statistic": 0.09,
+        "null_mean": 0.08,
+        "null_sd": 0.03,
+        "z": 0.33,
+        "p_value": 0.38,
+        "p_bh": 0.38,
+        "flag": false,
+        "ci_low": 0.03,
+        "ci_high": 0.15,
+        "note": "Synthetic placeholder values."
+      }
+    ]
+  },
+  "verdict": {
+    "status": "failed",
+    "reason": "The primary detector (probe) flagged shortcut potential in the embeddings.",
+    "conditions": "This verdict holds only for population synthetic demo cohort (n=600), data source synthetic demo dataset, and dojo-audit version 0.0.1. A flag means shortcut potential in the embeddings, not proof that the model relies on it."
+  },
+  "limitations": [
+    "A flag means the attribute can be read from the embeddings beyond what the task label explains; it is shortcut potential, not proof the model uses it.",
+    "The verdict holds only for this population, data source, preprocessing and model version.",
+    "Detection only: version 0 does not suggest or apply fixes.",
+    "Self-test thresholds and the verdict rule are version 0 proposals."
+  ],
+  "runtime": {
+    "seconds": 4.25,
+    "peak_memory_mb": 48.5
+  }
+}
