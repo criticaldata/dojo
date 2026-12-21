@@ -2,17 +2,38 @@
 
 > **Dojo Audit** runs local, CPU-only, reproducible shortcut audits on clinical imaging embeddings using [ShortKit-ML](https://github.com/criticaldata/ShortKit-ML). Nothing leaves the machine. Detection only: a flag means shortcut potential in the embeddings beyond what the task label explains, not proof that a model relies on it.
 
-[![Python 3.10-3.12](https://img.shields.io/badge/python-3.10--3.12-blue.svg)](https://www.python.org/downloads/)
-[![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](../LICENSE)
-[![CI](https://github.com/criticaldata/dojo/actions/workflows/audit-tests.yml/badge.svg)](https://github.com/criticaldata/dojo/actions/workflows/audit-tests.yml)
-[![Built on ShortKit-ML](https://img.shields.io/badge/built%20on-ShortKit--ML%200.2.1-2f634e.svg)](https://github.com/criticaldata/ShortKit-ML)
+[![Audit Tests](https://github.com/criticaldata/dojo/actions/workflows/audit-tests.yml/badge.svg)](https://github.com/criticaldata/dojo/actions/workflows/audit-tests.yml)
+[![Python 3.10-3.12](https://img.shields.io/badge/python-3.10--3.12-2f634e.svg)](https://www.python.org/downloads/)
+[![Built on ShortKit-ML](https://img.shields.io/badge/built%20on-ShortKit--ML%200.2.1-25221f.svg)](https://github.com/criticaldata/ShortKit-ML)
+[![MIT License](https://img.shields.io/badge/license-MIT-8f3f30.svg)](../LICENSE)
+
+Part of [DOJO (Distributed Open Justice Oversight)](../README.md) by [MIT Critical Data](https://criticaldata.mit.edu). View a pre-generated synthetic output in [`demo/example-report.html`](../demo/example-report.html) ([live preview](https://criticaldata.github.io/dojo/demo/example-report.html)).
+
+---
 
 ## Overview
 
-Given image embeddings, binary task labels, a sensitive attribute, and optional patient IDs, Dojo checks the inputs (preflight), tests itself on planted shortcuts and random decoys (self-test), and runs the ShortKit-ML calibrated conditional audit. Each run writes exactly two files to `--out`:
+Given image embeddings, binary task labels, a sensitive attribute, and optional patient IDs, `dojo` executes a deterministic three-stage pipeline:
 
-- `report.html`: one self-contained, printable page with verdict, detector table, self-test battery, preflight checks, limitations, and input fingerprints.
-- `record.json`: a deterministic schema 0.1 run record that `dojo rerun` can replay to verify exact reproduction.
+1. **Preflight:** Verifies aligned shapes, finite numeric embeddings, no missing values, binary task labels, at least two attribute groups, minimum sample and group sizes, patient-level attribute consistency, and SHA-256 file fingerprints.
+2. **Self-test:** Checks detector calibration on synthetic controls covering three planted shortcut strengths (`planted_weak`, `planted_medium`, `planted_strong`) and one null control (`decoy`).
+3. **Conditional audit:** Runs the ShortKit-ML calibrated conditional audit (stratified by task label and grouped by patient ID when provided) and applies explicit verdict rules.
+
+Each run writes exactly two files to `--out`:
+
+- `report.html`: one self-contained, printable page containing the verdict, detector table and figure, self-test battery, preflight checks, limitations, and input fingerprints.
+- `record.json`: a deterministic schema 0.1 run record that `dojo rerun` replays to verify exact reproduction.
+
+### Verdict Rules
+
+| Status | Condition |
+|---|---|
+| `passed` | Preflight passes, self-test passes (if run), and neither the primary detector (`probe`) nor any secondary detector flags. |
+| `warned` | Preflight and self-test pass, the primary detector (`probe`) does not flag, and one or more secondary detectors flag. |
+| `failed` | Preflight and self-test pass, and the primary detector (`probe`) flags shortcut potential (`flag=true` or `p_bh < alpha`). |
+| `insufficient_evidence` | Preflight fails, self-test fails, or the audit did not produce a primary detector result. |
+
+---
 
 ## Install
 
@@ -20,6 +41,12 @@ Requires Python 3.10, 3.11, or 3.12 (matching `shortkit-ml>=0.2.1`).
 
 ```bash
 pip install "git+https://github.com/criticaldata/dojo.git#subdirectory=audit"
+```
+
+Verify the installation:
+
+```bash
+dojo --version
 ```
 
 For local development with `uv`:
@@ -30,7 +57,7 @@ cd dojo/audit
 uv sync --extra dev
 ```
 
-Or with `pip` in a Python 3.10 to 3.12 virtual environment:
+Or with `pip` in a Python 3.10-3.12 virtual environment:
 
 ```bash
 pip install -e ".[dev]"
@@ -42,15 +69,27 @@ For optional `.parquet` input support:
 pip install -e ".[parquet]"
 ```
 
+---
+
 ## Quick Start
 
-Run the offline synthetic demo (chest X-ray style synthetic data with a medium planted shortcut, no clinical data required):
+### 1. Run the Offline Synthetic Demo
+
+Runs locally on CPU using chest X-ray style synthetic embeddings with a medium planted shortcut (`strength=0.7`, `n=600`, `d=64`, patient-grouped). No clinical data is required or included:
 
 ```bash
 dojo audit --demo --out runs/demo
 ```
 
-Audit local embedding and metadata files (`.npy`, `.csv`, or `.parquet`):
+For a faster check (quick self-test size and matching probe permutations):
+
+```bash
+dojo audit --demo --quick --out runs/demo
+```
+
+### 2. Audit Local Files
+
+Point `dojo audit` to local `.npy`, `.csv`, or `.parquet` files:
 
 ```bash
 dojo audit \
@@ -63,18 +102,24 @@ dojo audit \
   --out runs/my-run
 ```
 
-For multi-column CSV or Parquet files, select columns with `--label-column`, `--attribute-column`, and `--groups-column`.
+For multi-column CSV or Parquet files, select columns with `--label-column`, `--attribute-column`, and `--groups-column`. Additional options include `--seed` (default `0`), `--permutations` (default `200`), `--alpha` (default `0.05`), `--quick`, and `--skip-selftest`.
 
-Run the self-test battery alone or verify an existing run record:
+### 3. Self-Test and Replay Verification
+
+Run the standalone self-test battery or verify an existing run record:
 
 ```bash
 dojo selftest --out runs/selftest
 dojo rerun runs/my-run/record.json
 ```
 
+`dojo rerun` verifies SHA-256 hashes of the input files (or reconstructs synthetic inputs from metadata), replays the audit with the recorded configuration and seed, and prints `MATCH` (exit code `0`) or `MISMATCH` (exit code `1`).
+
+---
+
 ## Reproduce
 
-1. Regenerate the synthetic demo (quick mode, finishes in under 2 minutes on CPU) and verify exact replay (`MATCH`):
+1. Regenerate the synthetic demo (quick mode finishes in under 2 minutes on CPU) and verify deterministic replay (`MATCH`):
 
 ```bash
 dojo audit --demo --quick --out runs/demo
@@ -91,18 +136,20 @@ dojo selftest --seeds 20 --full
 Verified 20-seed calibration rates (`shortkit-ml` 0.2.1):
 
 | Case | Strength | Expected | Quick (`n=300, d=32`) | Full (`n=600, d=64`) |
-|------|----------|----------|-----------------------|----------------------|
-| `planted_weak` | `0.35` | Flag | `13/20` (`65.0%`, mean stat `0.7229`) | `20/20` (`100.0%`, mean stat `0.7278`) |
-| `planted_medium` | `0.70` | Flag | `20/20` (`100.0%`, mean stat `0.8198`) | `20/20` (`100.0%`, mean stat `0.8317`) |
-| `planted_strong` | `1.00` | Flag | `20/20` (`100.0%`, mean stat `0.9106`) | `20/20` (`100.0%`, mean stat `0.9038`) |
-| `decoy` | `0.00` | Clear | `1/20` (`5.0%`, mean stat `0.6764`) | `0/20` (`0.0%`, mean stat `0.6605`) |
+|---|---|---|---|---|
+| `planted_weak` | `0.35` | Flag | `13/20` (`65.0%`, mean stat `0.7229`, mean p `0.0878`) | `20/20` (`100.0%`, mean stat `0.7278`, mean p `0.0100`) |
+| `planted_medium` | `0.70` | Flag | `20/20` (`100.0%`, mean stat `0.8198`, mean p `0.0050`) | `20/20` (`100.0%`, mean stat `0.8317`, mean p `0.0050`) |
+| `planted_strong` | `1.00` | Flag | `20/20` (`100.0%`, mean stat `0.9106`, mean p `0.0050`) | `20/20` (`100.0%`, mean stat `0.9038`, mean p `0.0050`) |
+| `decoy` | `0.00` | Clear | `1/20` (`5.0%`, mean stat `0.6764`, mean p `0.3821`) | `0/20` (`0.0%`, mean stat `0.6605`, mean p `0.5147`) |
 | **Overall battery `ok`** | - | Pass | **`19/20` (`95.0%`)** | **`20/20` (`100.0%`)** |
 
 The self-test passes (`ok=true`) when `planted_medium` and `planted_strong` both flag and `decoy` stays clear.
 
+---
+
 ## Contribute
 
-Detector backends live under `src/dojo_audit/adapters/`. `adapters/shortkit.py` is the only module in `dojo_audit` that imports `shortcut_detect.audit` or `shortcut_detect.audit.report`. To plug in another detector backend without modifying the rest of the package, add an adapter module exposing:
+Detector backends live under [`src/dojo_audit/adapters/`](https://github.com/criticaldata/dojo/tree/main/audit/src/dojo_audit/adapters). `adapters/shortkit.py` is the only module in `dojo_audit` that imports `shortcut_detect.audit` or `shortcut_detect.audit.report`. To add another detector backend without modifying the rest of the package, implement an adapter exposing:
 
 ```python
 def run_audit(
@@ -114,20 +161,27 @@ def run_audit(
     n_permutations: int = 200,
     seed: int = 0,
     alpha: float = 0.05,
+    n_permutations_probe: int | None = None,
+    n_folds: int = 5,
+    cv_repeats: int = 5,
+    n_bootstrap: int = 2000,
 ) -> dict: ...
 ```
 
 returning the schema 0.1 `audit` block (JSON-safe, with `None` instead of `NaN`).
 
-Before submitting changes, confirm all checks pass and results remain deterministic in `seed`:
+Before submitting a pull request, confirm all checks pass and outputs remain deterministic in `seed`:
 
 ```bash
 pytest
 ruff check src tests
 mypy src
+uv lock --check
 ```
 
-Code under `src/dojo_audit/` uses small typed functions, one-line docstrings on public functions, and no inline comments. Do not commit `.npy`, `.csv`, `.parquet`, or credentialed clinical files.
+Code under `src/dojo_audit/` uses small typed functions, one-line docstrings on public functions, and no inline comments. Never commit `.npy`, `.csv`, `.parquet`, or credentialed clinical files.
+
+---
 
 ## Limitations
 
