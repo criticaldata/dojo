@@ -46,6 +46,7 @@
           <a href="#home">Home</a>
           <a href="#what-is-dojo">What is DOJO</a>
           <a href="#architecture">Architecture</a>
+          <a href="#try-v0">Try v0</a>
           <a href="#team">Team</a>
           <a href="#contact">Contact</a>
         </nav>
@@ -280,10 +281,76 @@
         </div>
       </section>
 
+      <section id="try-v0" class="section section--try-v0">
+        <div class="container compact-section">
+          <div class="section-heading" data-reveal>
+            <p class="eyebrow">03 / Try version 0</p>
+            <h2>Run a local shortcut audit in minutes.</h2>
+            <p>Everything runs locally on CPU. No embeddings, labels, or patient metadata leave your machine. Version 0 is detection only: a flag means the attribute can be read from the embeddings beyond what the task label explains, which is shortcut potential and not proof the model relies on it.</p>
+          </div>
+
+          <div class="try-v0-grid" data-reveal>
+            <div class="try-v0-journey">
+              <h3 class="try-v0__subhead">Five steps from clinical question to verified report</h3>
+              <div class="principles-list">
+                <div class="principle">
+                  <span>01</span>
+                  <strong>Start with a chest X-ray model question</strong>
+                  <p>Ask whether an attribute such as race can be read from your pleural effusion embeddings beyond what the task label explains.</p>
+                </div>
+                <div class="principle">
+                  <span>02</span>
+                  <strong>Install locally on CPU</strong>
+                  <p>Install the <code>dojo-audit</code> package in Python on your laptop or workstation with no GPU or external service required.</p>
+                </div>
+                <div class="principle">
+                  <span>03</span>
+                  <strong>Point to four local files</strong>
+                  <p>Provide local embeddings (<code>.npy</code>, <code>.csv</code>, or <code>.parquet</code>), binary task labels, attribute values, and optional patient IDs for patient-level splits.</p>
+                </div>
+                <div class="principle">
+                  <span>04</span>
+                  <strong>Run preflight, self-test, and audit</strong>
+                  <p>Dojo checks shapes and group sizes, verifies detector calibration on planted and decoy synthetic controls, and runs ShortKit-ML conditional detectors.</p>
+                </div>
+                <div class="principle">
+                  <span>05</span>
+                  <strong>Inspect the report and verify reruns</strong>
+                  <p>Get one printable HTML report and a schema 0.1 <code>record.json</code> with SHA-256 input fingerprints, re-verified later with <code>dojo rerun</code>.</p>
+                </div>
+              </div>
+            </div>
+
+            <div class="try-v0-panel">
+              <p class="try-v0-panel__label">Local CPU quick start</p>
+              <pre class="code-block" aria-label="Install and demo commands"><code>pip install "git+https://github.com/criticaldata/dojo.git#subdirectory=audit"
+dojo audit --demo --out runs/demo
+dojo rerun runs/demo/record.json</code></pre>
+              <p class="try-v0-notice"><strong>Synthetic data only:</strong> The public demo command and example report below run strictly on synthetic data generated locally. No clinical or credentialed data is included in this repository.</p>
+              <div class="button-row">
+                <a class="button button--primary" href="demo/example-report.html">View example report (synthetic data)</a>
+                <a class="button button--quiet" href="https://github.com/criticaldata/dojo/tree/v0/audit" target="_blank" rel="noopener noreferrer">Audit package <span aria-hidden="true">↗</span></a>
+              </div>
+            </div>
+          </div>
+
+          <div class="try-v0-context" data-reveal>
+            <div>
+              <p class="try-v0-panel__label">Cross-site verification</p>
+              <p>Dojo defines which failures to check and tests that the checker works; with MLCommons (MedPerf), the next question is running the same Dojo audit across sites and getting the same answer.</p>
+            </div>
+            <div>
+              <p class="try-v0-panel__label">Detection engine</p>
+              <p>Built on <a href="https://github.com/criticaldata/ShortKit-ML" target="_blank" rel="noopener noreferrer">ShortKit-ML</a> (<a href="https://www.medrxiv.org/content/10.64898/2026.04.29.26352053v1" target="_blank" rel="noopener noreferrer">paper</a>, <a href="https://criticaldata.github.io/ShortKit-ML/" target="_blank" rel="noopener noreferrer">docs</a>) by MIT Critical Data.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
       <section id="team" class="section section--team">
         <div class="container compact-section">
           <div class="section-heading" data-reveal>
-            <p class="eyebrow">03 / Team</p>
+            <p class="eyebrow">04 / Team</p>
             <h2>Research Team</h2>
             <p>DOJO is developed by an interdisciplinary team working across clinical research, machine learning, engineering, and public accountability.</p>
           </div>

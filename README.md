@@ -6,6 +6,18 @@ DOJO is an open, community-driven platform for continuous adversarial evaluation
 
 Website: [criticaldata.github.io/dojo](https://criticaldata.github.io/dojo/)
 
+## Version 0: local shortcut auditing
+
+The version 0 Python package lives in [`audit/`](audit/). It runs local-first, reproducible shortcut audits on clinical imaging embeddings on CPU using [ShortKit-ML](https://github.com/criticaldata/ShortKit-ML):
+
+```bash
+pip install "git+https://github.com/criticaldata/dojo.git#subdirectory=audit"
+dojo audit --demo --out runs/demo
+dojo rerun runs/demo/record.json
+```
+
+See [`audit/README.md`](audit/README.md) for full usage and calibration details, or view the generated [`demo/example-report.html`](demo/example-report.html) (synthetic data only).
+
 ## Papers
 
 | Paper | Venue | Links |
@@ -24,6 +36,6 @@ Website: [criticaldata.github.io/dojo](https://criticaldata.github.io/dojo/)
 
 Collaboration, contributions and institutional questions: [open an issue](https://github.com/criticaldata/dojo/issues).
 
-Repository layout: `index.html`, `styles.css`, `script.js` and `assets/` are the site; `scripts/` holds the QA checks run before publishing (links, bibliography, team entries); `docs/` holds working notes. Licensed under the MIT License.
+Repository layout: `index.html`, `styles.css`, `script.js` and `assets/` are the site; `audit/` holds the version 0 Python package (`dojo-audit`); `demo/` holds the synthetic example report (`demo/example-report.html`); `scripts/` holds the QA checks run before publishing (links, bibliography, team entries); `docs/` holds working notes. Licensed under the MIT License.
 
 The site is static (HTML, CSS, JavaScript) and holds no clinical data, credentials, API keys or live evaluation services; never commit those here. It describes an evaluation concept and a contribution model, not a regulatory approval, a universal safety claim or a patient-outcome benefit.
