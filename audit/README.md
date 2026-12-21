@@ -43,6 +43,12 @@ Requires Python 3.10, 3.11, or 3.12 (matching `shortkit-ml>=0.2.1`).
 pip install "git+https://github.com/criticaldata/dojo.git#subdirectory=audit"
 ```
 
+On CPU-only Linux machines or clusters, install CPU-only PyTorch wheels before `dojo-audit` to avoid multi-GB CUDA downloads:
+
+```bash
+pip install --index-url https://download.pytorch.org/whl/cpu "torch>=2.2.0,<2.3.0" "torchvision>=0.17.0,<0.18.0"
+```
+
 Verify the installation:
 
 ```bash
