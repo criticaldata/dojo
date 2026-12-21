@@ -6,7 +6,7 @@ const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
 
 const expectedSections = ['home', 'what-is-dojo', 'architecture', 'try-v0', 'team', 'contact'];
-const requiredFiles = ['index.html', 'styles.css', 'script.js', 'favicon.svg', '404.html', 'robots.txt', 'CITATION.cff', 'demo/example-report.html'];
+const requiredFiles = ['index.html', 'styles.css', 'script.js', 'favicon.svg', '404.html', 'robots.txt', 'sitemap.xml', 'CITATION.cff', 'demo/example-report.html'];
 const html = await readFile('index.html', 'utf8');
 const css = await readFile('styles.css', 'utf8');
 const script = await readFile('script.js', 'utf8');
@@ -79,6 +79,7 @@ for (const contentMarker of [
   'Distributed Open Justice Oversight (DOJO): A Community-Driven, Modality-Agnostic Platform for Adversarial Evaluation of Health AI',
   'https://papers.ssrn.com/sol3/papers.cfm?abstract_id=6676818',
   'Agents Catching Agents: Shortcut Cascades and Benchmark Gaming in Clinical Multi-Agent Systems',
+  'Silent Gaming and Observer Effects in the Evaluation of AI Agents',
   'ModaLens: Measuring Image Sensitivity in Report-Conditioned Medical VLMs',
   'Towards a Deterministic Math Solver for Clinical Language Models',
   'https://ssrn.com/abstract=7805464',
@@ -131,6 +132,7 @@ for (const tryV0Marker of [
   'dojo audit --demo --out runs/demo',
   'dojo rerun runs/demo/record.json',
   'demo/example-report.html',
+  'https://github.com/criticaldata/dojo/tree/main/audit',
   'synthetic data',
   'MLCommons',
   'ShortKit-ML',
@@ -140,6 +142,7 @@ for (const tryV0Marker of [
 ]) {
   assert(tryV0Section.includes(tryV0Marker), 'Missing Try v0 marker: ' + tryV0Marker);
 }
+assert(!tryV0Section.includes('tree/v0/audit'), 'Try v0 section still contains a stale tree/v0 link');
 
 const teamSection = html.replaceAll('&amp;', '&').match(/<section[^>]*id="team"[\s\S]*?<\/section>/)?.[0] ?? '';
 for (const teamMarker of [
@@ -214,8 +217,9 @@ try {
     headless: true,
     ...(executablePath ? { executablePath } : {}),
   });
+  const baseUrl = process.env.DOJO_QA_URL || 'http://127.0.0.1:4173/';
   const page = await browser.newPage({ viewport: { width: 320, height: 900 } });
-  await page.goto(process.env.DOJO_QA_URL || 'http://127.0.0.1:4173/', { waitUntil: 'domcontentloaded' });
+  await page.goto(baseUrl, { waitUntil: 'domcontentloaded' });
 
   const pageState = await page.evaluate(() => ({
     lang: document.documentElement.lang,
@@ -258,6 +262,14 @@ try {
   await firstPaper.locator('summary').click();
   assert(await firstPaper.getAttribute('open') !== null, 'Bibliography detail did not open');
   console.log('PASS bibliography interaction assertions');
+
+  const reportUrl = new URL('demo/example-report.html', baseUrl).toString();
+  const reportResponse = await page.goto(reportUrl, { waitUntil: 'domcontentloaded' });
+  assert(reportResponse?.ok(), 'Example report did not load with HTTP 200');
+  const reportText = await page.evaluate(() => document.body.innerText);
+  assert(reportText.includes('SYNTHETIC DATA'), 'Example report is missing synthetic data badge');
+  assert(reportText.includes('dojo rerun runs/demo/record.json'), 'Example report is missing rerun verification command');
+  console.log('PASS example report browser assertions');
 } finally {
   await browser?.close();
 }
