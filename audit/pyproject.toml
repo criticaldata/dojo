@@ -28,7 +28,7 @@ dependencies = [
 
 [project.optional-dependencies]
 parquet = [
-    "pyarrow>=14.0.0",
+    "pyarrow>=14.0.0,<20.0.0",
 ]
 dev = [
     "pytest>=7.4.0",
