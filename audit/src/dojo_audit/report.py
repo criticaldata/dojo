@@ -1,10 +1,14 @@
 from __future__ import annotations
 
+import base64
+import binascii
 import html
 import math
 import shlex
 from pathlib import Path
 from typing import Any
+
+from dojo_audit.adapters import shortkit
 
 DETECTOR_ORDER: tuple[str, ...] = (
     "probe",
@@ -1333,6 +1337,32 @@ def _audit_missing_reason(record: dict[str, Any]) -> str:
     return "No shortcut audit results were recorded for this run."
 
 
+def _load_shortkit_section(
+    audit: dict[str, Any], attribute: str, task: str
+) -> dict[str, Any] | None:
+    builder = getattr(shortkit, "build_report_section", None)
+    if not callable(builder):
+        return None
+    try:
+        section = builder(audit, attribute=attribute, task=task)
+    except Exception:
+        return None
+    return section if isinstance(section, dict) else None
+
+
+def _clean_base64_image(value: Any) -> str | None:
+    if not isinstance(value, str):
+        return None
+    compact = "".join(value.split())
+    if not compact:
+        return None
+    try:
+        raw = base64.b64decode(compact.encode("ascii"), validate=True)
+    except (ValueError, binascii.Error):
+        return None
+    return compact if raw else None
+
+
 def _render_audit_section(record: dict[str, Any], attribute: str, task: str) -> str:
     audit = record.get("audit")
     if not isinstance(audit, dict):
@@ -1348,14 +1378,36 @@ def _render_audit_section(record: dict[str, Any], attribute: str, task: str) -> 
             "</section>"
         )
 
+    section = _load_shortkit_section(audit, attribute=attribute, task=task)
     labels = dict(DETECTOR_LABELS)
-    summary = _render_fallback_summary(audit, attribute=attribute, task=task)
-    svg_chart = _render_audit_svg(audit, labels)
+    if section is not None:
+        raw_labels = section.get("labels")
+        if isinstance(raw_labels, dict):
+            for key, val in raw_labels.items():
+                if isinstance(key, str) and isinstance(val, str) and val.strip():
+                    labels[key] = val.strip()
+
+    raw_summary = section.get("summary") if section is not None else None
+    summary = (
+        raw_summary.strip()
+        if isinstance(raw_summary, str) and raw_summary.strip()
+        else _render_fallback_summary(audit, attribute=attribute, task=task)
+    )
+
+    b64_png = _clean_base64_image(section.get("figure_png_b64")) if section is not None else None
+    if b64_png is not None:
+        visual = (
+            f'<img class="audit-figure__img" src="data:image/png;base64,{b64_png}" '
+            'alt="Detector statistics relative to the conditional permutation null">'
+        )
+    else:
+        visual = _render_audit_svg(audit, labels)
+
     figure_html = ""
-    if svg_chart:
+    if visual:
         figure_html = (
             '<figure class="figure-frame">'
-            f"{svg_chart}"
+            f"{visual}"
             '<figcaption class="figure-caption">'
             "Each point shows a detector statistic in standard deviations from its conditional "
             "permutation null (attribute shuffled within task strata). Shaded band indicates "
