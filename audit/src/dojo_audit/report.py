@@ -617,14 +617,14 @@ tr.row--flagged td {
 
 @page {
   size: letter;
-  margin: 7.5mm 9mm;
+  margin: 6mm 8mm;
 }
 
 @media print {
   html, body {
     background: var(--paper);
-    font-size: 9px;
-    line-height: 1.24;
+    font-size: 8.4px;
+    line-height: 1.2;
     print-color-adjust: exact;
     -webkit-print-color-adjust: exact;
   }
@@ -636,160 +636,162 @@ tr.row--flagged td {
     box-shadow: none;
   }
   .header {
-    padding-bottom: 5px;
+    padding-bottom: 4px;
   }
   .eyebrow {
-    font-size: 7.5px;
+    font-size: 7px;
     margin-bottom: 1px;
   }
   .header__title {
-    font-size: 16px;
+    font-size: 15px;
   }
   .header__subtitle, .header__meta {
-    font-size: 8.5px;
-    gap: 3px;
+    font-size: 8px;
+    gap: 2px;
   }
   .brand-mark {
-    width: 24px;
-    height: 24px;
-    flex-basis: 24px;
+    width: 22px;
+    height: 22px;
+    flex-basis: 22px;
   }
   .synthetic-banner {
-    margin-top: 5px;
-    padding: 3.5px 8px;
-    font-size: 8px;
+    margin-top: 4px;
+    padding: 3px 7px;
+    font-size: 7.6px;
   }
   .verdict {
-    margin-top: 6px;
-    padding: 6px 10px;
+    margin-top: 5px;
+    padding: 5px 9px;
     break-inside: avoid;
     page-break-inside: avoid;
   }
   .verdict__badge {
-    font-size: 9px;
-    padding: 2px 8px;
+    font-size: 8.5px;
+    padding: 1.5px 8px;
   }
   .verdict__metrics {
-    font-size: 8.5px;
-    gap: 10px;
+    font-size: 8px;
+    gap: 9px;
   }
   .verdict__reason {
-    margin-top: 4px;
-    font-size: 9.8px;
+    margin-top: 3px;
+    font-size: 9.2px;
   }
   .verdict__conditions {
-    margin-top: 4px;
-    padding: 3.5px 7px;
-    font-size: 8px;
+    margin-top: 3px;
+    padding: 3px 6px;
+    font-size: 7.6px;
   }
   .section {
-    margin-top: 7px;
+    margin-top: 5px;
     break-inside: avoid;
     page-break-inside: avoid;
   }
   .section__head {
-    margin-bottom: 4px;
-    padding-bottom: 2px;
+    margin-bottom: 3px;
+    padding-bottom: 1.5px;
   }
   .section__title {
-    font-size: 11.5px;
+    font-size: 11px;
   }
   .summary-box {
-    margin-bottom: 5px;
-    padding: 4px 8px;
-    font-size: 8.2px;
+    margin-bottom: 4px;
+    padding: 3.5px 7px;
+    font-size: 7.7px;
+    line-height: 1.22;
   }
   .figure-frame {
-    margin-bottom: 5px;
-    padding: 3px 6px;
+    margin-bottom: 4px;
+    padding: 2.5px 6px;
   }
   .audit-figure__img {
-    max-height: 36mm;
+    max-height: 29mm;
   }
   .audit-figure__svg {
-    max-height: 36mm;
+    max-height: 29mm;
   }
   .figure-caption, .table-note {
-    margin-top: 3px;
-    font-size: 7.3px;
-  }
-  table {
-    font-size: 8px;
-  }
-  th, td {
-    padding: 2.2px 5px;
-  }
-  th {
+    margin-top: 2px;
     font-size: 7px;
   }
+  table {
+    font-size: 7.7px;
+  }
+  th, td {
+    padding: 1.8px 4.5px;
+  }
+  th {
+    font-size: 6.8px;
+  }
   .two-col {
-    margin-top: 7px;
-    gap: 8px;
-    grid-template-columns: 1.12fr 1fr;
+    margin-top: 5px;
+    gap: 7px;
+    grid-template-columns: 0.96fr 1.14fr;
     break-inside: avoid;
     page-break-inside: avoid;
   }
   .card {
-    padding: 6px 8px;
+    padding: 5px 7px;
     break-inside: avoid;
     page-break-inside: avoid;
   }
   .card__head {
-    margin-bottom: 5px;
-    padding-bottom: 3px;
+    margin-bottom: 4px;
+    padding-bottom: 2px;
   }
   .card__title {
-    font-size: 10.5px;
+    font-size: 10px;
   }
   .compact-table th, .compact-table td {
-    padding: 2px 3.5px;
-    font-size: 7.6px;
+    padding: 1.6px 3px;
+    font-size: 7.2px;
   }
   .checks-list__item {
-    padding: 1.6px 0;
-    gap: 4px 6px;
-    font-size: 7.5px;
+    padding: 1px 0;
+    gap: 3px 5px;
+    font-size: 7px;
+    line-height: 1.18;
   }
   .pill {
-    font-size: 7px;
-    padding: 0.8px 4.5px;
+    font-size: 6.6px;
+    padding: 0.5px 4px;
   }
   .limitations {
-    margin-top: 6px;
-    padding: 5px 9px;
+    margin-top: 5px;
+    padding: 4px 8px;
     break-inside: avoid;
     page-break-inside: avoid;
   }
   .limitations__list {
-    margin-top: 3px;
-    font-size: 7.6px;
+    margin-top: 2px;
+    font-size: 7.2px;
   }
   .limitations__list li {
-    margin-bottom: 1px;
+    margin-bottom: 0.8px;
   }
   .footer {
-    margin-top: 6px;
-    padding: 5px 9px;
+    margin-top: 5px;
+    padding: 4px 8px;
     break-inside: avoid;
     page-break-inside: avoid;
   }
   .footer__grid {
-    margin-top: 4px;
-    gap: 8px;
-    font-size: 7.5px;
+    margin-top: 3px;
+    gap: 7px;
+    font-size: 7.1px;
   }
   .meta-block__title {
-    font-size: 7.5px;
-    margin-bottom: 2px;
+    font-size: 7px;
+    margin-bottom: 1.5px;
   }
   .meta-dl {
-    gap: 1px 6px;
+    gap: 0.8px 5px;
   }
   .rerun-bar {
-    margin-top: 5px;
-    padding: 3.5px 7px;
-    font-size: 7.6px;
-    gap: 2px;
+    margin-top: 4px;
+    padding: 3px 6px;
+    font-size: 7.2px;
+    gap: 1.5px;
   }
 }
 """
