@@ -617,14 +617,14 @@ tr.row--flagged td {
 
 @page {
   size: letter;
-  margin: 10mm;
+  margin: 7.5mm 9mm;
 }
 
 @media print {
   html, body {
     background: var(--paper);
-    font-size: 9.5px;
-    line-height: 1.32;
+    font-size: 9px;
+    line-height: 1.24;
     print-color-adjust: exact;
     -webkit-print-color-adjust: exact;
   }
@@ -636,136 +636,160 @@ tr.row--flagged td {
     box-shadow: none;
   }
   .header {
-    padding-bottom: 7px;
+    padding-bottom: 5px;
+  }
+  .eyebrow {
+    font-size: 7.5px;
+    margin-bottom: 1px;
   }
   .header__title {
-    font-size: 17px;
+    font-size: 16px;
   }
   .header__subtitle, .header__meta {
-    font-size: 9px;
+    font-size: 8.5px;
+    gap: 3px;
   }
   .brand-mark {
-    width: 26px;
-    height: 26px;
-    flex-basis: 26px;
+    width: 24px;
+    height: 24px;
+    flex-basis: 24px;
   }
   .synthetic-banner {
-    margin-top: 6px;
-    padding: 4px 8px;
-    font-size: 8.5px;
+    margin-top: 5px;
+    padding: 3.5px 8px;
+    font-size: 8px;
   }
   .verdict {
-    margin-top: 8px;
-    padding: 8px 11px;
-    break-inside: avoid;
-    page-break-inside: avoid;
-  }
-  .verdict__badge {
-    font-size: 9.5px;
-    padding: 2px 9px;
-  }
-  .verdict__reason {
-    margin-top: 5px;
-    font-size: 10.5px;
-  }
-  .verdict__conditions {
-    margin-top: 5px;
-    padding: 4px 8px;
-    font-size: 8.5px;
-  }
-  .section {
-    margin-top: 9px;
-    break-inside: avoid;
-    page-break-inside: avoid;
-  }
-  .section__head {
-    margin-bottom: 5px;
-    padding-bottom: 2px;
-  }
-  .section__title {
-    font-size: 12px;
-  }
-  .summary-box {
-    margin-bottom: 6px;
-    padding: 5px 8px;
-    font-size: 8.8px;
-  }
-  .figure-frame {
-    margin-bottom: 6px;
-    padding: 4px 6px;
-  }
-  .audit-figure__img {
-    max-height: 46mm;
-  }
-  .audit-figure__svg {
-    max-height: 44mm;
-  }
-  .figure-caption, .table-note {
-    font-size: 7.8px;
-  }
-  table {
-    font-size: 8.5px;
-  }
-  th, td {
-    padding: 3px 5px;
-  }
-  th {
-    font-size: 7.5px;
-  }
-  .two-col {
-    margin-top: 9px;
-    gap: 9px;
-    grid-template-columns: 1.18fr 1fr;
-    break-inside: avoid;
-    page-break-inside: avoid;
-  }
-  .card {
-    padding: 7px 9px;
-    break-inside: avoid;
-    page-break-inside: avoid;
-  }
-  .card__title {
-    font-size: 11px;
-  }
-  .compact-table th, .compact-table td {
-    padding: 2.5px 4px;
-    font-size: 8px;
-  }
-  .checks-list__item {
-    padding: 2.5px 0;
-    font-size: 8px;
-  }
-  .pill {
-    font-size: 7.5px;
-    padding: 1px 5px;
-  }
-  .limitations {
-    margin-top: 8px;
+    margin-top: 6px;
     padding: 6px 10px;
     break-inside: avoid;
     page-break-inside: avoid;
   }
-  .limitations__list {
+  .verdict__badge {
+    font-size: 9px;
+    padding: 2px 8px;
+  }
+  .verdict__metrics {
+    font-size: 8.5px;
+    gap: 10px;
+  }
+  .verdict__reason {
     margin-top: 4px;
+    font-size: 9.8px;
+  }
+  .verdict__conditions {
+    margin-top: 4px;
+    padding: 3.5px 7px;
     font-size: 8px;
   }
+  .section {
+    margin-top: 7px;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+  .section__head {
+    margin-bottom: 4px;
+    padding-bottom: 2px;
+  }
+  .section__title {
+    font-size: 11.5px;
+  }
+  .summary-box {
+    margin-bottom: 5px;
+    padding: 4px 8px;
+    font-size: 8.2px;
+  }
+  .figure-frame {
+    margin-bottom: 5px;
+    padding: 3px 6px;
+  }
+  .audit-figure__img {
+    max-height: 36mm;
+  }
+  .audit-figure__svg {
+    max-height: 36mm;
+  }
+  .figure-caption, .table-note {
+    margin-top: 3px;
+    font-size: 7.3px;
+  }
+  table {
+    font-size: 8px;
+  }
+  th, td {
+    padding: 2.2px 5px;
+  }
+  th {
+    font-size: 7px;
+  }
+  .two-col {
+    margin-top: 7px;
+    gap: 8px;
+    grid-template-columns: 1.12fr 1fr;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+  .card {
+    padding: 6px 8px;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+  .card__head {
+    margin-bottom: 5px;
+    padding-bottom: 3px;
+  }
+  .card__title {
+    font-size: 10.5px;
+  }
+  .compact-table th, .compact-table td {
+    padding: 2px 3.5px;
+    font-size: 7.6px;
+  }
+  .checks-list__item {
+    padding: 1.6px 0;
+    gap: 4px 6px;
+    font-size: 7.5px;
+  }
+  .pill {
+    font-size: 7px;
+    padding: 0.8px 4.5px;
+  }
+  .limitations {
+    margin-top: 6px;
+    padding: 5px 9px;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+  .limitations__list {
+    margin-top: 3px;
+    font-size: 7.6px;
+  }
   .limitations__list li {
-    margin-bottom: 1.5px;
+    margin-bottom: 1px;
   }
   .footer {
-    margin-top: 8px;
-    padding: 7px 10px;
+    margin-top: 6px;
+    padding: 5px 9px;
     break-inside: avoid;
     page-break-inside: avoid;
   }
   .footer__grid {
+    margin-top: 4px;
     gap: 8px;
-    font-size: 8px;
+    font-size: 7.5px;
+  }
+  .meta-block__title {
+    font-size: 7.5px;
+    margin-bottom: 2px;
+  }
+  .meta-dl {
+    gap: 1px 6px;
   }
   .rerun-bar {
-    margin-top: 6px;
-    padding: 4px 8px;
-    font-size: 8px;
+    margin-top: 5px;
+    padding: 3.5px 7px;
+    font-size: 7.6px;
+    gap: 2px;
   }
 }
 """
@@ -1113,13 +1137,13 @@ def _render_audit_svg(audit: dict[str, Any], labels: dict[str, str]) -> str:
 
     x_min = -3.5
     x_max = math.ceil(max_plot_z / 2.0) * 2.0
-    width = 680.0
-    left = 205.0
-    right = 638.0
+    width = 760.0
+    left = 185.0
+    right = 708.0
     plot_w = right - left
     top = 28.0
-    row_h = 30.0
-    bottom = 36.0
+    row_h = 26.0
+    bottom = 34.0
     height = top + len(detectors) * row_h + bottom
 
     def to_x(val: float) -> float:
@@ -1136,31 +1160,31 @@ def _render_audit_svg(audit: dict[str, Any], labels: dict[str, str]) -> str:
     band_x2 = to_x(2.0)
     plot_bottom = top + len(detectors) * row_h
     parts.append(
-        f'<rect x="{band_x1:.1f}" y="{top - 6:.1f}" width="{band_x2 - band_x1:.1f}" '
-        f'height="{plot_bottom - top + 6:.1f}" fill="#ece6de"/>'
+        f'<rect x="{band_x1:.1f}" y="{top - 4:.1f}" width="{band_x2 - band_x1:.1f}" '
+        f'height="{plot_bottom - top + 4:.1f}" fill="#ece6de"/>'
     )
     zero_x = to_x(0.0)
     parts.append(
-        f'<line x1="{zero_x:.1f}" y1="{top - 6:.1f}" x2="{zero_x:.1f}" '
+        f'<line x1="{zero_x:.1f}" y1="{top - 4:.1f}" x2="{zero_x:.1f}" '
         f'y2="{plot_bottom:.1f}" stroke="#9b938a" stroke-width="1" stroke-dasharray="3 3"/>'
     )
 
     parts.append(
-        f'<text x="{left:.1f}" y="14" font-size="9.5" font-weight="700" '
+        '<text x="14" y="14" font-size="10" font-weight="700" '
         'fill="#25221f" font-family="system-ui, sans-serif">'
-        "Detector signal against conditional permutation null (z-score in null SD)</text>"
+        "Signal vs. conditional permutation null (null SD)</text>"
     )
 
-    legend_x = right - 178.0
+    legend_x = right - 205.0
     parts.append(
         f'<circle cx="{legend_x:.1f}" cy="11" r="3.5" fill="#8f3f30"/>'
-        f'<text x="{legend_x + 7:.1f}" y="14" font-size="8.5" fill="#524d47" '
+        f'<text x="{legend_x + 8:.1f}" y="14" font-size="9" fill="#524d47" '
         'font-family="system-ui, sans-serif">Flagged</text>'
-        f'<circle cx="{legend_x + 56:.1f}" cy="11" r="3.5" fill="#2f634e"/>'
-        f'<text x="{legend_x + 63:.1f}" y="14" font-size="8.5" fill="#524d47" '
+        f'<circle cx="{legend_x + 62:.1f}" cy="11" r="3.5" fill="#2f634e"/>'
+        f'<text x="{legend_x + 70:.1f}" y="14" font-size="9" fill="#524d47" '
         'font-family="system-ui, sans-serif">Clear</text>'
-        f'<rect x="{legend_x + 98:.1f}" y="7" width="10" height="8" fill="#ece6de" stroke="#d8d0c7"/>'
-        f'<text x="{legend_x + 112:.1f}" y="14" font-size="8.5" fill="#524d47" '
+        f'<rect x="{legend_x + 110:.1f}" y="7" width="11" height="8" fill="#ece6de" stroke="#d8d0c7"/>'
+        f'<text x="{legend_x + 126:.1f}" y="14" font-size="9" fill="#524d47" '
         'font-family="system-ui, sans-serif">+/- 2 SD null</text>'
     )
 
@@ -1179,12 +1203,12 @@ def _render_audit_svg(audit: dict[str, Any], labels: dict[str, str]) -> str:
         )
         weight = "700" if is_primary else "500"
         parts.append(
-            f'<text x="{left - 10:.1f}" y="{y - 1.5:.1f}" text-anchor="end" font-size="9.5" '
+            f'<text x="{left - 10:.1f}" y="{y - 1.5:.1f}" text-anchor="end" font-size="9.8" '
             f'font-weight="{weight}" fill="#25221f" font-family="system-ui, sans-serif">'
             f"{_esc(label)}</text>"
         )
         parts.append(
-            f'<text x="{left - 10:.1f}" y="{y + 9.5:.1f}" text-anchor="end" font-size="8" '
+            f'<text x="{left - 10:.1f}" y="{y + 8.5:.1f}" text-anchor="end" font-size="8.2" '
             f'fill="#6e6861" font-family="ui-monospace, monospace">p = {_esc(p_str)}</text>'
         )
 
@@ -1194,6 +1218,11 @@ def _render_audit_svg(audit: dict[str, Any], labels: dict[str, str]) -> str:
                 'fill="#6e6861" font-family="system-ui, sans-serif">null SD is 0 (see table)</text>'
             )
             continue
+
+        z_draw = min(z_val, cap)
+        cx = to_x(z_draw)
+        radius = 5.5 if is_primary else 4.2
+        label_anchor_x = cx + radius
 
         if is_primary:
             null_mean = _to_finite_float(det.get("null_mean"))
@@ -1209,21 +1238,20 @@ def _render_audit_svg(audit: dict[str, Any], labels: dict[str, str]) -> str:
             ):
                 z_lo = min((ci_lo - null_mean) / null_sd, cap)
                 z_hi = min((ci_hi - null_mean) / null_sd, cap)
+                x_hi = to_x(z_hi)
+                label_anchor_x = max(label_anchor_x, x_hi)
                 parts.append(
-                    f'<line x1="{to_x(z_lo):.1f}" y1="{y:.1f}" x2="{to_x(z_hi):.1f}" y2="{y:.1f}" '
+                    f'<line x1="{to_x(z_lo):.1f}" y1="{y:.1f}" x2="{x_hi:.1f}" y2="{y:.1f}" '
                     f'stroke="{color}" stroke-width="3.5" stroke-linecap="round" opacity="0.55"/>'
                 )
 
-        z_draw = min(z_val, cap)
-        cx = to_x(z_draw)
-        radius = 6.0 if is_primary else 4.5
         parts.append(
             f'<circle cx="{cx:.1f}" cy="{y:.1f}" r="{radius:.1f}" fill="{color}" '
             'stroke="#fffdf9" stroke-width="1.5"/>'
         )
         label_z = f"{z_val:.0f} SD" if z_val > cap else f"{z_val:+.1f}"
         parts.append(
-            f'<text x="{cx + radius + 5:.1f}" y="{y + 3:.1f}" font-size="8" '
+            f'<text x="{label_anchor_x + 6:.1f}" y="{y + 3:.1f}" font-size="8.5" '
             f'fill="{color}" font-family="ui-monospace, monospace">{_esc(label_z)}</text>'
         )
 
