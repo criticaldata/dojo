@@ -108,10 +108,10 @@ assert(teamSection.includes('assets/team/mohammad-shahin.jpg'), 'Mohammad Shahin
 assert(teamSection.includes('<h3>Mohammad Shahin</h3>'), 'Mohammad Shahin profile is missing from the team section');
 assert(teamSection.includes('https://scholar.google.com/citations?hl=en&amp;user=FoprsSQAAAAJ'), 'Mohammad Shahin Google Scholar link is missing');
 assert(teamSection.includes('https://www.linkedin.com/in/mohammad-shahin-325493209'), 'Mohammad Shahin LinkedIn link is missing');
-assert(teamSection.indexOf('Isaac Gavilanes') < teamSection.indexOf('Julie Chasseriaud'), 'Multidisciplinary researchers are not alphabetized');
-assert(teamSection.indexOf('Julie Chasseriaud') < teamSection.indexOf('Mohammad Shahin'), 'Mohammad Shahin is out of alphabetical order');
-assert(teamSection.indexOf('Mohammad Shahin') < teamSection.indexOf('Sebastian Cajas'), 'Multidisciplinary researchers are not alphabetized');
-assert(teamSection.indexOf('Sebastian Cajas') < teamSection.indexOf('Yehudhah Rodriguez'), 'Multidisciplinary researchers are not alphabetized');
+assert(teamSection.indexOf('Yehudhah Rodriguez') < teamSection.indexOf('Sebastian Cajas'), 'Team profile sequence mismatch');
+assert(teamSection.indexOf('Sebastian Cajas') < teamSection.indexOf('Isaac Gavilanes'), 'Team profile sequence mismatch');
+assert(teamSection.indexOf('Isaac Gavilanes') < teamSection.indexOf('Mohammad Shahin'), 'Team profile sequence mismatch');
+assert(teamSection.indexOf('Mohammad Shahin') < teamSection.indexOf('Julie Chasseriaud'), 'Team profile sequence mismatch');
 
 assert(contactSection.includes('class="contact-people"'), 'Contact people list is missing');
 for (const contactMarker of [

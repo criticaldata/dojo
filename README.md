@@ -9,15 +9,20 @@
 </p>
 
 <p align="center">
+  <a href="https://papers.ssrn.com/sol3/papers.cfm?abstract_id=6676818"><img src="https://img.shields.io/badge/paper-SSRN%20preprint-8f3f30.svg" alt="DOJO Paper (SSRN preprint)"></a>
+  <a href="https://criticaldata.github.io/dojo/"><img src="https://img.shields.io/badge/website-criticaldata.github.io%2Fdojo-25221f.svg" alt="Website"></a>
   <a href="https://github.com/criticaldata/dojo/actions/workflows/audit-tests.yml"><img src="https://github.com/criticaldata/dojo/actions/workflows/audit-tests.yml/badge.svg" alt="Audit Tests"></a>
   <a href="https://www.python.org/downloads/"><img src="https://img.shields.io/badge/python-3.10--3.12-2f634e.svg" alt="Python 3.10-3.12"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-8f3f30.svg" alt="MIT License"></a>
-  <a href="https://criticaldata.github.io/dojo/"><img src="https://img.shields.io/badge/website-criticaldata.github.io%2Fdojo-25221f.svg" alt="Website"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-6e6861.svg" alt="MIT License"></a>
 </p>
 
 ---
 
 DOJO tests a health AI system as a system rather than celebrating an isolated benchmark score. Every finding stays linked to the model, data, evaluator, environment, and re-test that produced it, so claims about clinical readiness can be traced, inspected, and repeated across institutions.
+
+> **DOJO Paper:** [**Distributed Open Justice Oversight (DOJO): A Community-Driven, Modality-Agnostic Platform for Adversarial Evaluation of Health AI**](https://papers.ssrn.com/sol3/papers.cfm?abstract_id=6676818)
+>
+> Alexa Q. Xiang et al. (2026, SSRN preprint). Introduces DOJO's community-driven adversarial evaluation layer, its three connected planes, and its system-level framework for assessing health AI. [Read on SSRN](https://papers.ssrn.com/sol3/papers.cfm?abstract_id=6676818) · [Cite](#citation)
 
 ### Three Connected Planes
 
@@ -58,13 +63,13 @@ dojo rerun runs/demo/record.json
 
 ## Papers
 
-| Paper | Venue | Links |
-|---|---|---|
-| Distributed Open Justice Oversight (DOJO): A Community-Driven, Modality-Agnostic Platform for Adversarial Evaluation of Health AI | SSRN preprint, 2026 | [paper](https://papers.ssrn.com/sol3/papers.cfm?abstract_id=6676818) |
-| Agents Catching Agents: Shortcut Cascades and Benchmark Gaming in Clinical Multi-Agent Systems | MICCAI 2026 MedAgent Workshop (LNCS) | [paper (open access)](https://papers.miccai.org/miccai-2026-sat/paper/MedAgent_040.pdf) · [arXiv](https://arxiv.org/abs/2608.03744) · [code](https://github.com/criticaldata/benchmaxxing) |
-| Silent Gaming and Observer Effects in the Evaluation of AI Agents | SSRN preprint, 2026 | [paper](https://ssrn.com/abstract=7805464) |
-| ModaLens: Measuring Image Sensitivity in Report-Conditioned Medical VLMs | arXiv preprint, 2026 | [arXiv](https://arxiv.org/abs/2609.15635) · [code](https://github.com/criticaldata/MODALENS) |
-| Towards a Deterministic Math Solver for Clinical Language Models | NeurIPS 2026 Global South CV Workshop (accepted) | [arXiv](https://arxiv.org/abs/2609.10728) · [code](https://github.com/felipeocampoos/BODHI-Medcalc-NeurIPS) |
+| Paper | Authors | Venue | Links |
+|---|---|---|---|
+| **Distributed Open Justice Oversight (DOJO): A Community-Driven, Modality-Agnostic Platform for Adversarial Evaluation of Health AI** | **Alexa Q. Xiang et al.** | **SSRN preprint, 2026** | **[paper (SSRN)](https://papers.ssrn.com/sol3/papers.cfm?abstract_id=6676818)** |
+| Agents Catching Agents: Shortcut Cascades and Benchmark Gaming in Clinical Multi-Agent Systems | Cajas Ordóñez et al. | MICCAI 2026 MedAgent Workshop (LNCS) | [paper (open access)](https://papers.miccai.org/miccai-2026-sat/paper/MedAgent_040.pdf) · [arXiv](https://arxiv.org/abs/2608.03744) · [code](https://github.com/criticaldata/benchmaxxing) |
+| Silent Gaming and Observer Effects in the Evaluation of AI Agents | Cajas Ordóñez et al. | SSRN preprint, 2026 | [paper](https://ssrn.com/abstract=7805464) |
+| ModaLens: Measuring Image Sensitivity in Report-Conditioned Medical VLMs | Cajas Ordóñez et al. | arXiv preprint, 2026 | [arXiv](https://arxiv.org/abs/2609.15635) · [code](https://github.com/criticaldata/MODALENS) |
+| Towards a Deterministic Math Solver for Clinical Language Models | Ocampo Osorio et al. | NeurIPS 2026 Global South CV Workshop (accepted) | [arXiv](https://arxiv.org/abs/2609.10728) · [code](https://github.com/felipeocampoos/BODHI-Medcalc-NeurIPS) |
 
 ---
 
@@ -90,7 +95,21 @@ For collaboration, contributions, or institutional questions, [open an issue](ht
 
 ## Citation
 
-If you use DOJO or `dojo-audit` in your work, see [`CITATION.cff`](CITATION.cff) or cite:
+If you use DOJO or `dojo-audit` in your work, please cite the DOJO paper (Alexa Q. Xiang et al., 2026) and the software ([`CITATION.cff`](CITATION.cff)):
+
+**DOJO paper**
+
+```bibtex
+@misc{xiang_dojo_2026,
+  author       = {Xiang, Alexa Q. and others},
+  title        = {{Distributed Open Justice Oversight (DOJO): A Community-Driven, Modality-Agnostic Platform for Adversarial Evaluation of Health AI}},
+  howpublished = {SSRN preprint, abstract 6676818},
+  year         = {2026},
+  url          = {https://papers.ssrn.com/sol3/papers.cfm?abstract_id=6676818}
+}
+```
+
+**Software (`dojo-audit`)**
 
 ```bibtex
 @software{cajas_ordonez_dojo_2026,

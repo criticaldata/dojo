@@ -44,6 +44,12 @@ assert((teamSection.match(/class="team-profile(?: team-profile--principal)?"/g) 
 assert(!teamSection.includes('team-card'), 'Team section should use profile cards instead of the old role cards');
 assert(!teamSection.includes('utm_source='), 'Team links should not include tracking query parameters');
 
+const teamNames = [...teamSection.matchAll(/<h3>([^<]+)<\/h3>/g)].map((match) => match[1]);
+assert(
+  teamNames.join('|') === 'Leo Celi|Yehudhah Rodriguez|Sebastian Cajas|Isaac Gavilanes|Mohammad Shahin|Julie Chasseriaud',
+  `Unexpected team profile sequence: ${teamNames.join(', ')}`,
+);
+
 for (const asset of [
   'assets/team/leo-celi.jpg',
   'assets/team/isaac-gavilanes.jpeg',

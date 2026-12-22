@@ -2,12 +2,13 @@
 
 > **Dojo Audit** runs local, CPU-only, reproducible shortcut audits on clinical imaging embeddings using [ShortKit-ML](https://github.com/criticaldata/ShortKit-ML). Nothing leaves the machine. Detection only: a flag means shortcut potential in the embeddings beyond what the task label explains, not proof that a model relies on it.
 
+[![DOJO Paper (SSRN preprint)](https://img.shields.io/badge/paper-SSRN%20preprint-8f3f30.svg)](https://papers.ssrn.com/sol3/papers.cfm?abstract_id=6676818)
 [![Audit Tests](https://github.com/criticaldata/dojo/actions/workflows/audit-tests.yml/badge.svg)](https://github.com/criticaldata/dojo/actions/workflows/audit-tests.yml)
 [![Python 3.10-3.12](https://img.shields.io/badge/python-3.10--3.12-2f634e.svg)](https://www.python.org/downloads/)
 [![Built on ShortKit-ML](https://img.shields.io/badge/built%20on-ShortKit--ML%200.2.1-25221f.svg)](https://github.com/criticaldata/ShortKit-ML)
-[![MIT License](https://img.shields.io/badge/license-MIT-8f3f30.svg)](../LICENSE)
+[![MIT License](https://img.shields.io/badge/license-MIT-6e6861.svg)](../LICENSE)
 
-Part of [DOJO (Distributed Open Justice Oversight)](../README.md) by [MIT Critical Data](https://criticaldata.mit.edu). View a pre-generated synthetic output in [`demo/example-report.html`](../demo/example-report.html) ([live preview](https://criticaldata.github.io/dojo/demo/example-report.html)).
+Part of [DOJO (Distributed Open Justice Oversight)](../README.md) by [MIT Critical Data](https://criticaldata.mit.edu) ([read the DOJO paper on SSRN](https://papers.ssrn.com/sol3/papers.cfm?abstract_id=6676818)), built on [ShortKit-ML](https://github.com/criticaldata/ShortKit-ML). View a pre-generated synthetic output in [`demo/example-report.html`](../demo/example-report.html) ([live preview](https://criticaldata.github.io/dojo/demo/example-report.html)).
 
 ---
 
@@ -195,6 +196,10 @@ Code under `src/dojo_audit/` uses small typed functions, one-line docstrings on 
 - The verdict holds only for this population, data source, preprocessing and model version.
 - Detection only: version 0 does not suggest or apply fixes.
 - Self-test thresholds and the verdict rule are version 0 proposals.
+
+## Citation
+
+If you use `dojo-audit`, please cite the primary DOJO paper, [Distributed Open Justice Oversight (DOJO): A Community-Driven, Modality-Agnostic Platform for Adversarial Evaluation of Health AI](https://papers.ssrn.com/sol3/papers.cfm?abstract_id=6676818) (Alexa Q. Xiang et al., 2026, SSRN preprint), [ShortKit-ML](https://github.com/criticaldata/ShortKit-ML), and the `dojo-audit` software (see BibTeX entries in the [root README](../README.md#citation) and [`CITATION.cff`](../CITATION.cff)).
 
 ## License
 
