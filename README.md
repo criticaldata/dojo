@@ -48,15 +48,32 @@ Version 0 lives in [`audit/`](audit/) as the `dojo-audit` Python package. It run
 
 ### Quick Start
 
+Run the offline synthetic demo on CPU and verify deterministic replay:
+
 ```bash
 pip install "git+https://github.com/criticaldata/dojo.git#subdirectory=audit"
 dojo audit --demo --out runs/demo
 dojo rerun runs/demo/record.json
 ```
 
+**Run on local real data** (`.npy`, `.csv`, or `.parquet`; nothing leaves your machine):
+
+```bash
+dojo audit \
+  --embeddings E.npy \
+  --labels y.csv \
+  --attribute a.csv \
+  --groups g.csv \
+  --task "pleural effusion" \
+  --attribute-name race \
+  --out runs/my-run
+dojo rerun runs/my-run/record.json
+```
+
 > **Synthetic data and scope:** The public `--demo` command and [`demo/example-report.html`](demo/example-report.html) run strictly offline on CPU using **synthetic data** generated locally; no clinical or credentialed data is stored in this repository. Version 0 is **detection only**: a flag indicates shortcut potential in the embeddings beyond what the task label explains, not proof that a deployed model relies on it.
 
 - Example report (synthetic data): [`demo/example-report.html`](demo/example-report.html) ([live preview](https://criticaldata.github.io/dojo/demo/example-report.html))
+- Reproducibility guide (pinned environment, offline demo, 20-seed calibration, real-data replay, and CI checks): [`REPRODUCIBILITY.md`](REPRODUCIBILITY.md)
 - Full CLI reference, calibration rates, and adapter guide: [`audit/README.md`](audit/README.md)
 
 ---
@@ -77,6 +94,7 @@ dojo rerun runs/demo/record.json
 
 | Path | Description |
 |---|---|
+| [`REPRODUCIBILITY.md`](REPRODUCIBILITY.md) | End-to-end reproducibility guide: pinned environment, offline demo replay, 20-seed calibration, real-data protocol, and QA checks. |
 | [`audit/`](audit/) | Version 0 Python package (`dojo-audit`), CLI, ShortKit-ML adapter, self-test battery, and test suite. |
 | [`demo/`](demo/) | Pre-generated synthetic example report (`demo/example-report.html`). |
 | `index.html`, `styles.css`, `script.js`, `assets/` | Static DOJO website published at [criticaldata.github.io/dojo](https://criticaldata.github.io/dojo/). |

@@ -126,6 +126,8 @@ dojo rerun runs/my-run/record.json
 
 ## Reproduce
 
+See [`../REPRODUCIBILITY.md`](../REPRODUCIBILITY.md) for the full reproducibility guide (environment pinning, offline verification, local real-data protocol, and CI checks).
+
 1. Regenerate the synthetic demo (quick mode finishes in under 2 minutes on CPU) and verify deterministic replay (`MATCH`):
 
 ```bash
