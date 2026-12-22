@@ -73,6 +73,7 @@ dojo rerun runs/my-run/record.json
 > **Synthetic data and scope:** The public `--demo` command and [`demo/example-report.html`](demo/example-report.html) run strictly offline on CPU using **synthetic data** generated locally; no clinical or credentialed data is stored in this repository. Version 0 is **detection only**: a flag indicates shortcut potential in the embeddings beyond what the task label explains, not proof that a deployed model relies on it.
 
 - Example report (synthetic data): [`demo/example-report.html`](demo/example-report.html) ([live preview](https://criticaldata.github.io/dojo/demo/example-report.html))
+- Contributing guide (local dev setup, package architecture, detector adapter contract, coding standards, and PR verification bar): [`CONTRIBUTING.md`](CONTRIBUTING.md)
 - Reproducibility guide (pinned environment, offline demo, 20-seed calibration, real-data replay, and CI checks): [`REPRODUCIBILITY.md`](REPRODUCIBILITY.md)
 - Full CLI reference, calibration rates, and adapter guide: [`audit/README.md`](audit/README.md)
 
@@ -94,6 +95,7 @@ dojo rerun runs/my-run/record.json
 
 | Path | Description |
 |---|---|
+| [`CONTRIBUTING.md`](CONTRIBUTING.md) | Developer and contributor guide: local setup, package map, detector adapter contract, coding standards, and PR verification bar. |
 | [`REPRODUCIBILITY.md`](REPRODUCIBILITY.md) | End-to-end reproducibility guide: pinned environment, offline demo replay, 20-seed calibration, real-data protocol, and QA checks. |
 | [`audit/`](audit/) | Version 0 Python package (`dojo-audit`), CLI, ShortKit-ML adapter, self-test battery, and test suite. |
 | [`demo/`](demo/) | Pre-generated synthetic example report (`demo/example-report.html`). |

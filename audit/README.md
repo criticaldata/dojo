@@ -158,6 +158,8 @@ The self-test passes (`ok=true`) when `planted_medium` and `planted_strong` both
 
 ## Contribute
 
+See [`../CONTRIBUTING.md`](../CONTRIBUTING.md) for the full developer and adapter guide (local setup, module architecture, schema `0.1` adapter contract, coding standards, and PR verification bar).
+
 Detector backends live under [`src/dojo_audit/adapters/`](https://github.com/criticaldata/dojo/tree/main/audit/src/dojo_audit/adapters). `adapters/shortkit.py` is the only module in `dojo_audit` that imports `shortcut_detect.audit` or `shortcut_detect.audit.report`. To add another detector backend without modifying the rest of the package, implement an adapter exposing:
 
 ```python
