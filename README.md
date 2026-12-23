@@ -140,6 +140,10 @@ If you use DOJO or `dojo-audit` in your work, please cite the DOJO paper (Alexa 
 }
 ```
 
+## Acknowledgements
+
+DOJO version 0 was supported in part by Anthropic's AI for Science program.
+
 ## Scope and License
 
 The website is static (HTML, CSS, JavaScript) and holds no clinical data, credentials, API keys, or live evaluation services; never commit clinical or credentialed files to this repository. DOJO describes an evaluation framework and detection tooling, not a regulatory approval, a universal safety claim, or proof of patient-outcome benefit.
