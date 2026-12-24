@@ -13,6 +13,7 @@ from shortcut_detect.audit import (
     DetectorResult,
     conditional_audit,
 )
+from shortcut_detect.audit import benjamini_hochberg as benjamini_hochberg
 from shortcut_detect.audit.report import (
     HEADERS,
     LABELS,

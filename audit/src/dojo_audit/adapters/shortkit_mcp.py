@@ -24,9 +24,15 @@ _PATHS = ("embeddings_path", "attribute_path", "task_path", "groups_path")
 _PARAMS = ("n_permutations", "n_permutations_probe", "seed")
 
 
-def _require(condition: bool) -> None:
+class _InvalidEvidence(ValueError):
+    pass
+
+
+def _require(condition: bool, detail: str = "check the tool schema and request parameters") -> None:
     if not condition:
-        raise ValueError("Incompatible or incomplete ShortKit MCP evidence.")
+        raise _InvalidEvidence(
+            f"Incompatible or incomplete ShortKit MCP evidence: {detail}. No result."
+        )
 
 
 def _check_tool(tools: list[Any], arguments: dict[str, Any]) -> None:
@@ -62,10 +68,18 @@ async def _exchange(folder: Path, arguments: dict[str, Any]) -> tuple[dict[str, 
             return _decode(reply), str(info.protocolVersion)
 
 
+def _unique_fields(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
+    obj = dict(pairs)
+    _require(len(obj) == len(pairs), "duplicate JSON key")
+    return obj
+
+
 def _decode(reply: Any) -> dict[str, Any]:
-    _require(not reply.isError and reply.structuredContent is not None)
-    raw: dict[str, Any] = json.loads(reply.structuredContent["result"])
-    _require(isinstance(raw, dict) and "error" not in raw)
+    _require(not reply.isError and isinstance(reply.structuredContent, dict), "tool failure")
+    payload = reply.structuredContent.get("result")
+    _require(isinstance(payload, str), "expected a JSON result string")
+    raw: dict[str, Any] = json.loads(payload, object_pairs_hook=_unique_fields)
+    _require(isinstance(raw, dict) and "error" not in raw, "server rejected the audit")
     return raw
 
 
@@ -73,41 +87,97 @@ def _number(value: Any) -> bool:
     return type(value) in (float, int) and math.isfinite(value)
 
 
+def _counts(data: dict[str, Any], **expected: int) -> None:
+    for key, value in expected.items():
+        _require(
+            type(data.get(key)) is int and data[key] == value, f"invalid count or parameter {key}"
+        )
+
+
+def _validate_metrics(row: dict[str, Any], config: dict[str, Any]) -> None:
+    name = row["detector"]
+    primary = name == shortkit.PRIMARY
+    repeated = name in ("probe", "frequency_topk")
+    budget = config["n_permutations_probe" if primary else "n_permutations"]
+    _counts(row, n_repeats=config["cv_repeats"] if repeated else 1, n_permutations=budget)
+    _require(isinstance(row["note"], str), f"{name} note")
+    _require(_number(row["seconds"]) and row["seconds"] >= 0, f"{name} seconds")
+    upper = math.inf if name in ("geometric", "bias_direction") else 1.0
+    for key in ("statistic", "null_mean", "ci_low", "ci_high"):
+        value = row[key]
+        if name == "statistical" and key.startswith("ci_"):
+            _require(value is None, f"{name} unexpected interval")
+        else:
+            _require(_number(value) and 0 <= value <= upper, f"{name} {key} outside domain")
+    if name != "statistical":
+        _require(row["ci_low"] <= row["ci_high"], f"{name} reversed interval")
+    for key, count in (("repeat_sd", row["n_repeats"]), ("null_sd", budget)):
+        value = row[key]
+        _require((_number(value) and value >= 0) if count > 1 else value is None, f"{name} {key}")
+        if count > 1 and upper == 1.0:
+            max_sample_sd = 0.5 * math.sqrt(count / (count - 1))
+            _require(value <= max_sample_sd + 1e-12, f"{name} impossible {key}")
+    if row["null_sd"]:
+        z = (row["statistic"] - row["null_mean"]) / row["null_sd"]
+        _require(
+            _number(row["z"]) and math.isclose(row["z"], z, rel_tol=1e-9, abs_tol=1e-12),
+            f"{name} inconsistent z",
+        )
+    else:
+        _require(row["z"] is None, f"{name} unexpected z")
+    p = row["p_value"]
+    _require(_number(p) and 0 < p <= 1, f"{name} invalid p_value")
+    rank = p * (budget + 1)
+    _require(
+        round(rank) >= 1 and math.isclose(rank, round(rank), rel_tol=0, abs_tol=1e-9),
+        f"{name} off-grid permutation p_value",
+    )
+    q = row["p_bh"]
+    _require(q is None if primary else _number(q) and 0 < q <= 1, f"{name} p_bh")
+    _require(row["flag"] is ((p if primary else q) < config["alpha"]), f"{name} inconsistent flag")
+
+
 def _audit_block(
     raw: dict[str, Any], config: dict[str, Any], sizes: Counter[str], labels: list[str]
 ) -> dict[str, Any]:
+    try:
+        return _validated_block(raw, config, sizes, labels)
+    except (KeyError, TypeError, IndexError, AttributeError, OverflowError):
+        raise _InvalidEvidence(
+            "Incompatible or incomplete ShortKit MCP evidence: missing or malformed field. No result."
+        ) from None
+
+
+def _validated_block(
+    raw: dict[str, Any], config: dict[str, Any], sizes: Counter[str], labels: list[str]
+) -> dict[str, Any]:
     rows = raw["detectors"]
-    _require([r["detector"] for r in rows] == config["detectors"])
-    _require(all(type(raw[k]) is int and raw[k] == config[k] for k in _PARAMS))
-    _require(raw["group_sizes"] == dict(sizes) and raw["attribute_levels"] == labels)
-    _require(raw["n"] == sum(sizes.values()) and raw["n_groups"] == len(labels))
+    _require(
+        isinstance(rows, list) and [r["detector"] for r in rows] == config["detectors"],
+        "unexpected detector list",
+    )
+    if "config" in raw:
+        _require(
+            json.dumps(raw["config"], sort_keys=True) == json.dumps(config, sort_keys=True),
+            "inconsistent configuration",
+        )
+    _require(raw.get("alpha", config["alpha"]) == config["alpha"], "inconsistent alpha")
+    _counts(raw, n=sum(sizes.values()), n_groups=len(labels), **{k: config[k] for k in _PARAMS})
+    _require(
+        raw["group_sizes"] == dict(sizes) and raw["attribute_levels"] == labels, "group composition"
+    )
+    _require(all(type(v) is int for v in raw["group_sizes"].values()), "group count types")
     _require(raw["task_levels"] == ["0", "1"])
     shared = {k: rows[0][k] for k in ("fold_strata", "n_inconsistent_groups", "attribute_level")}
     _require(shared["attribute_level"] == "patient" and shared["n_inconsistent_groups"] == 0)
-    _require(isinstance(shared["fold_strata"], str) and bool(shared["fold_strata"]))
+    strata = "A,Y grouped" if min(sizes.values()) >= config["n_folds"] else "A grouped"
+    _require(shared["fold_strata"] == strata, "invalid grouped folds")
     detectors = []
     for row in rows:
         _require(all(row[k] == v for k, v in shared.items()))
-        _require(row["n"] == raw["n"] and row["n_groups"] == len(labels))
-        name = row["detector"]
-        primary = name == shortkit.PRIMARY
-        repeated = name in ("probe", "frequency_topk")
-        _require(row["n_repeats"] == (config["cv_repeats"] if repeated else 1))
-        _require(
-            row["n_permutations"] == config["n_permutations_probe" if primary else "n_permutations"]
-        )
-        _require(type(row["flag"]) is bool and isinstance(row["note"], str))
-        _require(_number(row["seconds"]) and row["seconds"] >= 0)
-        _require(_number(row["statistic"]) and _number(row["null_mean"]))
-        _require(_number(row["p_value"]) and 0 <= row["p_value"] <= 1)
-        _require(row["p_bh"] is None if primary else _number(row["p_bh"]) and 0 <= row["p_bh"] <= 1)
-        _require(row["flag"] == (row["p_value" if primary else "p_bh"] < config["alpha"]))
-        _require(_number(row["repeat_sd"]) if repeated else row["repeat_sd"] is None)
-        for key in ("ci_low", "ci_high"):
-            _require(row[key] is None if name == "statistical" else _number(row[key]))
-        _require(_number(row["null_sd"]) if row["n_permutations"] > 1 else row["null_sd"] is None)
-        _require(_number(row["z"]) if row["null_sd"] else row["z"] is None)
-        if primary:
+        _counts(row, n=raw["n"], n_groups=len(labels), n_inconsistent_groups=0)
+        _validate_metrics(row, config)
+        if row["detector"] == shortkit.PRIMARY:
             for key in (
                 "statistic",
                 "ci_low",
@@ -118,9 +188,19 @@ def _audit_block(
                 "flag",
                 "n_permutations",
             ):
-                _require(raw["probe"][key] == row[key])
+                value = raw["probe"][key]
+                _require(
+                    type(value) is type(row[key]) and value == row[key], f"inconsistent probe {key}"
+                )
         detectors.append({f.name: row[f.name] for f in fields(shortkit.DetectorResult)})
-    _require(raw["n_flagged"] == sum(r["flag"] for r in detectors))
+    _counts(raw, n_flagged=sum(r["flag"] for r in detectors))
+    secondary = [r for r in detectors if r["detector"] != shortkit.PRIMARY]
+    adjusted = shortkit.benjamini_hochberg(np.array([r["p_value"] for r in secondary]))
+    for row, expected in zip(secondary, adjusted, strict=True):
+        _require(
+            math.isclose(row["p_bh"], expected, rel_tol=1e-9, abs_tol=1e-12),
+            "inconsistent BH adjustment",
+        )
     return dict(
         **shared,
         n=raw["n"],
@@ -170,6 +250,8 @@ class LocalShortKit:
                 json.dumps(raw, allow_nan=False)
             except asyncio.TimeoutError:
                 raise ValueError("ShortKit MCP timed out. No result.") from None
+            except _InvalidEvidence:
+                raise
             except Exception:
                 raise ValueError(
                     "ShortKit MCP failed or returned incompatible evidence. No result."
