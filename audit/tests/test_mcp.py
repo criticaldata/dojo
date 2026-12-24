@@ -36,7 +36,8 @@ def _compare(a: Any, b: Any) -> None:
         assert a == b
 
 
-def test_real_shortkit_parity(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+@pytest.mark.parametrize("seed", [0, 1, 42])
+def test_real_shortkit_parity(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, seed: int) -> None:
     pytest.importorskip("mcp")
     reference = shortkit.run_audit
     calls: list[Any] = []
@@ -52,9 +53,10 @@ def test_real_shortkit_parity(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -
         return result
 
     monkeypatch.setattr(shortkit, "run_audit", observe)
-    for backend in ("native", "mcp"):
+    for backend in ("native", "mcp") if seed != 1 else ("mcp", "native"):
         folder = tmp_path / backend
-        assert main(["audit", "--demo", "--backend", backend, "--out", str(folder)]) == 0
+        args = ["audit", "--demo", "--backend", backend, "--seed", str(seed), "--out", str(folder)]
+        assert main(args) == 0
         assert (folder / "report.html").is_file()
     native, external = [read_record(tmp_path / name / "record.json") for name in ("native", "mcp")]
     for key in ("command", "created_utc", "runtime"):
