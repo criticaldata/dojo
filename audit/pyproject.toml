@@ -27,6 +27,7 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
+mcp = ["shortkit-ml==0.2.1", "mcp==1.30.0"]
 parquet = [
     "pyarrow>=14.0.0,<20.0.0",
 ]
