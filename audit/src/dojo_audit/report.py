@@ -1542,12 +1542,13 @@ def _render_selftest_card(selftest: Any) -> str:
 def _render_preflight_card(preflight: Any) -> str:
     pf = _as_dict(preflight)
     ok = bool(pf.get("ok"))
-    badge = (
-        '<span class="pill pill--pass">Passed</span>'
-        if ok
-        else '<span class="pill pill--fail">Failed</span>'
-    )
     checks = [c for c in _as_list(pf.get("checks")) if isinstance(c, dict)]
+    if not ok:
+        badge = '<span class="pill pill--fail">Failed</span>'
+    elif any(c.get("status") == "warn" for c in checks):
+        badge = '<span class="pill pill--warn">Warnings</span>'
+    else:
+        badge = '<span class="pill pill--pass">Passed</span>'
 
     items: list[str] = []
     for check in checks:

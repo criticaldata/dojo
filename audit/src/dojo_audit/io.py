@@ -246,6 +246,28 @@ def load_column(
     raise ValueError(f"Unsupported column format '{suffix}'. Use one of: {supported}.")
 
 
+def _keyed_table(
+    path: Path, key: str, *, patient_ids: bool = False
+) -> tuple[np.ndarray, pd.DataFrame]:
+    suffix = path.suffix.lower()
+    if suffix == ".csv":
+        with path.open(encoding="utf-8-sig", newline="") as handle:
+            header = next(csv.reader(handle), [])
+        if header.count(key) != 1:
+            raise ValueError(f"Expected exactly one row ID column '{key}' in {path.name}.")
+        frame = pd.read_csv(
+            path, dtype=str if patient_ids else {key: str}, skip_blank_lines=False
+        )
+    elif suffix == ".parquet":
+        frame = _read_parquet(path)
+    else:
+        raise ValueError("--row-id-column requires CSV or Parquet tables for every input.")
+    if list(frame.columns).count(key) != 1:
+        raise ValueError(f"Expected exactly one row ID column '{key}' in {path.name}.")
+    ids = frame.pop(key)
+    return ids.astype("string").fillna("").to_numpy(dtype=str), frame
+
+
 def load_inputs(
     embeddings_path: str | Path,
     labels_path: str | Path,
@@ -255,6 +277,7 @@ def load_inputs(
     label_column: str | None = None,
     attribute_column: str | None = None,
     groups_column: str | None = None,
+    row_id_column: str | None = None,
 ) -> dict[str, Any]:
     """Load audit input arrays together with file metadata and SHA-256 fingerprints."""
     emb_file = _ensure_exists(embeddings_path)
@@ -262,10 +285,30 @@ def load_inputs(
     attr_file = _ensure_exists(attribute_path)
     grp_file = _ensure_exists(groups_path) if groups_path is not None else None
 
-    embeddings = load_embeddings(emb_file)
-    labels = load_column(lbl_file, column=label_column)
-    attribute = load_column(attr_file, column=attribute_column)
-    groups = load_column(grp_file, column=groups_column, identifier=True) if grp_file is not None else None
+    row_ids: dict[str, np.ndarray] | None = None
+    if row_id_column is None:
+        embeddings = load_embeddings(emb_file)
+        labels = load_column(lbl_file, column=label_column)
+        attribute = load_column(attr_file, column=attribute_column)
+        groups = (
+            load_column(grp_file, column=groups_column, identifier=True)
+            if grp_file is not None
+            else None
+        )
+    else:
+        if not isinstance(row_id_column, str) or not row_id_column.strip():
+            raise ValueError("Expected a nonempty row ID column name.")
+        row_ids = {}
+        row_ids["embeddings"], frame = _keyed_table(emb_file, row_id_column)
+        embeddings = _frame_to_float_matrix(frame, emb_file)
+        row_ids["labels"], frame = _keyed_table(lbl_file, row_id_column)
+        labels = _select_frame_column(frame, label_column, lbl_file)
+        row_ids["attribute"], frame = _keyed_table(attr_file, row_id_column)
+        attribute = _select_frame_column(frame, attribute_column, attr_file)
+        groups = None
+        if grp_file is not None:
+            row_ids["groups"], frame = _keyed_table(grp_file, row_id_column, patient_ids=True)
+            groups = _select_frame_column(frame, groups_column, grp_file)
 
     emb_sha = sha256_file(emb_file)
     lbl_sha = sha256_file(lbl_file)
@@ -317,7 +360,11 @@ def load_inputs(
         "groups": groups_meta,
     }
 
+    if row_id_column is not None:
+        inputs_meta["row_id_column"] = row_id_column
+
     return {
+        "row_ids": row_ids,
         "E": embeddings,
         "Y": labels,
         "A": attribute,

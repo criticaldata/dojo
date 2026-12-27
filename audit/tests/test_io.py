@@ -311,3 +311,23 @@ def test_csv_patient_ids_keep_leading_zeros(tmp_path: Path, named: bool) -> None
     )
     assert data["inputs"]["groups"]["n_patients"] == 600
     assert data["groups"].tolist() == ids
+
+
+@pytest.mark.parametrize("header", ["other,f", "exam,exam"])
+def test_keyed_csv_requires_one_id_column(tmp_path: Path, header: str) -> None:
+    path = tmp_path / "bad.csv"
+    path.write_text(f"{header}\n01,1\n02,2\n")
+    with pytest.raises(ValueError, match="exactly one row ID column"):
+        load_inputs(path, path, path, row_id_column="exam")
+
+
+def test_nullable_parquet_keys_stay_out_of_features(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    path = tmp_path / "input.parquet"
+    path.touch()
+    frame = pd.DataFrame({"exam": pd.array([1, None], dtype="Int64"), "value": [0, 1]})
+    _install_fake_pyarrow(monkeypatch, frame)
+    data = load_inputs(path, path, path, row_id_column="exam")
+    assert data["E"].shape == (2, 1)
+    assert data["row_ids"]["embeddings"].tolist() == ["1", ""]

@@ -45,9 +45,10 @@ def _find_check(result: dict[str, Any], name: str) -> dict[str, str]:
 
 def test_preflight_all_pass() -> None:
     E, Y, A, groups, fps = _make_valid_inputs()
-    result = run_preflight(E, Y, A, groups=groups, fingerprints=fps)
+    ids = {name: np.arange(len(Y)) for name in fps}
+    result = run_preflight(E, Y, A, groups=groups, fingerprints=fps, row_ids=ids)
     assert result["ok"] is True
-    assert len(result["checks"]) == 11
+    assert len(result["checks"]) == 12
     assert all(check["status"] == "pass" for check in result["checks"])
 
 
@@ -311,3 +312,13 @@ def test_exchangeability_uses_patient_label_patterns_after_majority() -> None:
     assert _find_check(result, "conditional_overlap")["status"] == "fail"
     A[:3] = "b"
     assert run_preflight(E, Y, A, groups)["ok"]
+
+
+@pytest.mark.parametrize("role", ["labels", "attribute", "groups"])
+def test_alignment_checks_every_metadata_input(role: str) -> None:
+    E, Y, A, groups, fps = _make_valid_inputs()
+    ids = {name: np.arange(len(Y)) for name in fps}
+    ids[role] = ids[role][::-1]
+    result = run_preflight(E, Y, A, groups, row_ids=ids)
+    assert not result["ok"]
+    assert role in _find_check(result, "row_alignment")["detail"]

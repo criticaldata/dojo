@@ -365,3 +365,84 @@ def test_unsupported_cohort_stops_before_selftest(tmp_path: Path, invalid: str) 
     assert record["verdict"]["status"] == "insufficient_evidence"
     assert invalid in record["verdict"]["reason"]
     assert invalid in (out / "report.html").read_text()
+
+
+def _keyed_args(tmp_path: Path) -> list[str]:
+    rows = ["exam,f1,f2"]
+    meta = ["exam,label,attr,patient"]
+    for i in range(240):
+        exam = f"00{i:03d}"
+        rows.append(f"{exam},{i % 2},{i % 3}")
+        meta.append(f"{exam},{i % 2},{(i // 2) % 2},P{i // 2}")
+    emb = tmp_path / "emb.csv"
+    table = tmp_path / "metadata.csv"
+    emb.write_text("\n".join(rows) + "\n")
+    table.write_text("\n".join(meta) + "\n")
+    return [
+        "audit", "--embeddings", str(emb), "--row-id-column", "exam",
+        "--labels", str(table), "--label-column", "label",
+        "--attribute", str(table), "--attribute-column", "attr",
+        "--groups", str(table), "--groups-column", "patient",
+        "--skip-selftest", "--out", str(tmp_path / "run"),
+    ]
+
+
+def test_verified_alignment_replays_without_recording_ids(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.setattr(shortkit, "run_audit", _fake_run_audit)
+    args = _keyed_args(tmp_path)
+    assert cli.main(args) == 0
+    path = tmp_path / "run" / "record.json"
+    rec = read_record(path)
+    assert rec["inputs"]["embeddings"]["shape"] == [240, 2]
+    assert rec["inputs"]["row_id_column"] == "exam"
+    assert rec["verdict"]["status"] == "passed"
+    assert '"00042"' not in path.read_text()
+    assert "00042," not in path.with_name("report.html").read_text()
+    assert cli.main(["rerun", str(path)]) == 0
+    assert "MATCH" in capsys.readouterr().out.splitlines()
+
+
+@pytest.mark.parametrize("problem", ["reordered", "duplicate", "missing", "lost_zero"])
+def test_misaligned_rows_block_audit(tmp_path: Path, problem: str) -> None:
+    args = _keyed_args(tmp_path)
+    emb = tmp_path / "emb.csv"
+    lines = emb.read_text().splitlines()
+    if problem == "reordered":
+        lines[1], lines[2] = lines[2], lines[1]
+    elif problem == "duplicate":
+        lines[2] = lines[1]
+    elif problem == "missing":
+        lines[1] = ",0,0"
+    else:
+        lines[1] = "0,0,0"
+    emb.write_text("\n".join(lines) + "\n")
+    assert cli.main(args) == 0
+    path = tmp_path / "run" / "record.json"
+    record = read_record(path)
+    assert record["verdict"]["status"] == "insufficient_evidence"
+    assert "row_alignment" in record["verdict"]["reason"]
+    assert record["audit"] is None
+    assert cli.main(["rerun", str(path)]) == 0
+
+
+def test_unkeyed_files_cannot_get_a_clean_pass(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(shortkit, "run_audit", _fake_run_audit)
+    emb, labels, attr, groups = _write_dataset_files(tmp_path)
+    np.save(emb, np.zeros((240, 8)))
+    out = tmp_path / "run"
+    args = [
+        "audit", "--embeddings", str(emb), "--labels", str(labels),
+        "--attribute", str(attr), "--attribute-column", "race",
+        "--groups", str(groups), "--skip-selftest", "--out", str(out),
+    ]
+    assert cli.main(args) == 0
+    record = read_record(out / "record.json")
+    assert record["verdict"]["status"] == "warned"
+    html = (out / "report.html").read_text()
+    assert "unverified" in html
+    assert 'pill--warn">Warnings</span>' in html
+    assert cli.main([*args, "--row-id-column", "exam"]) == 1

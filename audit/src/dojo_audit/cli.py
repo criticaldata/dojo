@@ -124,6 +124,7 @@ def _execute_pipeline(
     A: np.ndarray,
     groups: np.ndarray | None,
     fingerprints: dict[str, str] | None,
+    row_ids: dict[str, np.ndarray] | None,
     config: dict[str, Any],
     run_selftest_step: bool,
     run_audit_step: bool,
@@ -140,7 +141,7 @@ def _execute_pipeline(
     quick = bool(config.get("quick", False))
 
     preflight = run_preflight(
-        E, Y, A, groups=groups, fingerprints=fingerprints, n_folds=n_folds
+        E, Y, A, groups=groups, fingerprints=fingerprints, n_folds=n_folds, row_ids=row_ids
     )
     a_for_audit = A
     n_harmonized = 0
@@ -231,7 +232,7 @@ def _run_audit_command(args: argparse.Namespace, argv: list[str]) -> int:
         print(f"Error: {validation_error}", file=sys.stderr)
         return 2
 
-    file_flags = (args.embeddings, args.labels, args.attribute, args.groups)
+    file_flags = (args.embeddings, args.labels, args.attribute, args.groups, args.row_id_column)
     if args.demo and any(value is not None for value in file_flags):
         print("Error: --demo cannot be combined with file input flags.", file=sys.stderr)
         return 2
@@ -311,6 +312,7 @@ def _run_audit_command(args: argparse.Namespace, argv: list[str]) -> int:
                 "synthetic": meta,
             }
             fingerprints = None
+            row_ids = None
             population = f"synthetic demo cohort (n={E.shape[0]})"
             data_source = "synthetic data (dojo demo)"
         else:
@@ -322,12 +324,14 @@ def _run_audit_command(args: argparse.Namespace, argv: list[str]) -> int:
                 label_column=args.label_column,
                 attribute_column=args.attribute_column,
                 groups_column=args.groups_column,
+                row_id_column=args.row_id_column,
             )
             E = loaded["E"]
             Y = loaded["Y"]
             A = loaded["A"]
             groups = loaded["groups"]
             fingerprints = loaded["fingerprints"]
+            row_ids = loaded["row_ids"]
             inputs_block = {
                 "task": args.task,
                 "attribute_name": args.attribute_name,
@@ -346,6 +350,7 @@ def _run_audit_command(args: argparse.Namespace, argv: list[str]) -> int:
             A=A,
             groups=groups,
             fingerprints=fingerprints,
+            row_ids=row_ids,
             config=config,
             run_selftest_step=not bool(args.skip_selftest),
             run_audit_step=True,
@@ -728,6 +733,7 @@ def _run_rerun_command(args: argparse.Namespace, argv: list[str]) -> int:
             A = dataset["A"]
             groups = dataset["groups"]
             fingerprints = None
+            row_ids = None
             population = f"synthetic cohort (n={E.shape[0]})"
             data_source = "synthetic data (dojo rerun)"
         else:
@@ -746,6 +752,7 @@ def _run_rerun_command(args: argparse.Namespace, argv: list[str]) -> int:
                     label_column=(orig_inputs.get("labels") or {}).get("column"),
                     attribute_column=(orig_inputs.get("attribute") or {}).get("column"),
                     groups_column=(orig_inputs.get("groups") or {}).get("column"),
+                    row_id_column=orig_inputs.get("row_id_column"),
                 )
             except (FileNotFoundError, ImportError, ValueError, OSError) as exc:
                 print(f"Error: could not reload inputs: {exc}", file=sys.stderr)
@@ -755,6 +762,7 @@ def _run_rerun_command(args: argparse.Namespace, argv: list[str]) -> int:
             A = loaded["A"]
             groups = loaded["groups"]
             fingerprints = loaded["fingerprints"]
+            row_ids = loaded["row_ids"]
             population = f"cohort from {resolved['embeddings'].name} (n={E.shape[0]})"
             data_source = "verified local input files"
 
@@ -765,6 +773,7 @@ def _run_rerun_command(args: argparse.Namespace, argv: list[str]) -> int:
             A=A,
             groups=groups,
             fingerprints=fingerprints,
+            row_ids=row_ids,
             config=config,
             run_selftest_step=orig_selftest is not None,
             run_audit_step=orig_audit is not None,
@@ -813,6 +822,10 @@ def build_parser() -> argparse.ArgumentParser:
     audit_parser.add_argument("--labels", type=str, default=None, help="Path to binary task labels (.npy, .csv, .parquet).")
     audit_parser.add_argument("--attribute", type=str, default=None, help="Path to sensitive attribute (.npy, .csv, .parquet).")
     audit_parser.add_argument("--groups", type=str, default=None, help="Optional path to patient IDs (.npy, .csv, .parquet).")
+    audit_parser.add_argument(
+        "--row-id-column",
+        help="Unique exam ID column shared by all CSV or Parquet inputs, in the same order.",
+    )
     audit_parser.add_argument("--label-column", type=str, default=None, help="Column name in a multi-column labels file.")
     audit_parser.add_argument("--attribute-column", type=str, default=None, help="Column name in a multi-column attribute file.")
     audit_parser.add_argument("--groups-column", type=str, default=None, help="Column name in a multi-column groups file.")

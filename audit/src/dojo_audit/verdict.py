@@ -153,6 +153,14 @@ def decide(
         reason = f"The primary detector ({primary_name}) did not flag, but secondary {noun} {joined} flagged."
         return {"status": "warned", "reason": reason, "conditions": conditions}
 
+    if any(
+        check.get("name") == "row_alignment" and check.get("status") == "warn"
+        for check in preflight.get("checks", [])
+        if isinstance(check, dict)
+    ):
+        reason = "No detector flagged, but row order is unverified. Check exam IDs before interpreting this result."
+        return {"status": "warned", "reason": reason, "conditions": conditions}
+
     if selftest is not None:
         reason = f"Preflight and self-test passed, and neither {primary_name} nor any secondary detector flagged."
     else:

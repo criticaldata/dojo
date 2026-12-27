@@ -325,6 +325,26 @@ def apply_patient_majority(A: Any, groups: Any) -> tuple[np.ndarray, int]:
     return out, n_inconsistent
 
 
+def _check_row_alignment(
+    row_ids: dict[str, np.ndarray] | None, n_rows: int, grouped: bool
+) -> dict[str, str]:
+    name = "row_alignment"
+    if row_ids is None:
+        return _check(name, "warn", "Row order unverified. Supply --row-id-column to check it.")
+    required = ["embeddings", "labels", "attribute"]
+    if grouped:
+        required.append("groups")
+    for role in required:
+        ids = row_ids.get(role)
+        if ids is None or ids.shape != (n_rows,) or _count_missing(ids):
+            return _check(name, "fail", f"Expected one nonempty ID per row in {role}.")
+        if len(set(ids.tolist())) != n_rows:
+            return _check(name, "fail", f"Duplicate row IDs in {role}.")
+        if not np.array_equal(ids, row_ids["embeddings"]):
+            return _check(name, "fail", f"Row IDs or order differ between embeddings and {role}.")
+    return _check(name, "pass", f"All {n_rows} unique row IDs match in order.")
+
+
 def _check_conditional_overlap(
     labels: np.ndarray, attributes: np.ndarray, groups: np.ndarray | None
 ) -> dict[str, str]:
@@ -363,6 +383,7 @@ def run_preflight(
     *,
     fingerprints: dict[str, str] | None = None,
     n_folds: int = 5,
+    row_ids: dict[str, np.ndarray] | None = None,
 ) -> dict[str, Any]:
     """Run all preflight input checks and return the preflight status block."""
     e_arr = np.asarray(E)
@@ -396,6 +417,8 @@ def run_preflight(
         patient_check,
         _check_fingerprints(fingerprints),
     ]
+    if shapes_check["status"] == "pass" and (row_ids is not None or fingerprints is not None):
+        checks.append(_check_row_alignment(row_ids, len(y_arr), g_arr is not None))
     if shapes_check["status"] == "pass" and missing_check["status"] == "pass":
         if g_arr is not None:
             patients = len(set(g_arr.astype(str).tolist()))
