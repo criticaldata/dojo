@@ -313,8 +313,18 @@ def compare_records(
     rtol: float = 1e-9,
     atol: float = 1e-12,
 ) -> dict[str, Any]:
-    """Compare two records across verdict status, detector outputs, and self-test cases."""
+    """Compare recorded preflight checks, verdict, detector outputs, and self-test cases."""
     diffs: list[str] = []
+
+    exp_pf = expected.get("preflight")
+    act_pf = actual.get("preflight")
+    exp_checks = _index_by_key(exp_pf.get("checks") if isinstance(exp_pf, dict) else None, "name")
+    act_checks = _index_by_key(act_pf.get("checks") if isinstance(act_pf, dict) else None, "name")
+    for name, check in exp_checks.items():
+        recorded = check.get("status")
+        observed = act_checks.get(name, {}).get("status")
+        if recorded != observed:
+            diffs.append(f"preflight.{name}: expected {recorded!r}, got {observed!r}")
 
     exp_verdict = expected.get("verdict")
     act_verdict = actual.get("verdict")

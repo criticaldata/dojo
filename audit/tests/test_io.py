@@ -292,3 +292,42 @@ def test_load_npy_rejects_corrupted_pickled_and_npz(tmp_path: Path) -> None:
     disguised.write_bytes(npz_src.read_bytes())
     with pytest.raises(ValueError, match="\\.npz archive"):
         load_embeddings(disguised)
+
+
+@pytest.mark.parametrize("named", [False, True])
+def test_csv_patient_ids_keep_leading_zeros(tmp_path: Path, named: bool) -> None:
+    ids = [value for i in range(1000, 1300) for value in (str(i), f"0{i}")]
+    np.save(tmp_path / "E.npy", np.ones((600, 2)))
+    np.save(tmp_path / "col.npy", np.arange(600) % 2)
+    path = tmp_path / "groups.csv"
+    lines = ["patient_id,x", *(f"{x},1" for x in ids)] if named else ids
+    path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    data = load_inputs(
+        tmp_path / "E.npy",
+        tmp_path / "col.npy",
+        tmp_path / "col.npy",
+        path,
+        groups_column="patient_id" if named else None,
+    )
+    assert data["inputs"]["groups"]["n_patients"] == 600
+    assert data["groups"].tolist() == ids
+
+
+@pytest.mark.parametrize("header", ["other,f", "exam,exam"])
+def test_keyed_csv_requires_one_id_column(tmp_path: Path, header: str) -> None:
+    path = tmp_path / "bad.csv"
+    path.write_text(f"{header}\n01,1\n02,2\n")
+    with pytest.raises(ValueError, match="exactly one row ID column"):
+        load_inputs(path, path, path, row_id_column="exam")
+
+
+def test_nullable_parquet_keys_stay_out_of_features(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    path = tmp_path / "input.parquet"
+    path.touch()
+    frame = pd.DataFrame({"exam": pd.array([1, None], dtype="Int64"), "value": [0, 1]})
+    _install_fake_pyarrow(monkeypatch, frame)
+    data = load_inputs(path, path, path, row_id_column="exam")
+    assert data["E"].shape == (2, 1)
+    assert data["row_ids"]["embeddings"].tolist() == ["1", ""]

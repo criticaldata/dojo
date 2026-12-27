@@ -63,7 +63,7 @@ The repository contains the version 0 Python audit package under [`audit/`](audi
 | Module | Responsibility |
 |---|---|
 | [`io.py`](audit/src/dojo_audit/io.py) | Loads `.npy`, `.csv`, and `.parquet` embeddings and columns (`load_embeddings`, `load_column`, `load_inputs`) and computes lowercase hex SHA-256 fingerprints (`sha256_file`). |
-| [`preflight.py`](audit/src/dojo_audit/preflight.py) | Runs the 9 preflight data-integrity checks (`run_preflight`) and patient-level attribute majority resolution (`apply_patient_majority`). |
+| [`preflight.py`](audit/src/dojo_audit/preflight.py) | Runs the preflight data-integrity checks (`run_preflight`) and patient-level attribute majority resolution (`apply_patient_majority`). |
 | [`adapters/shortkit.py`](audit/src/dojo_audit/adapters/shortkit.py) | **Sole module in `dojo_audit` that imports `shortcut_detect.audit` or `shortcut_detect.audit.report`.** Exposes `run_audit` and `build_report_section`. |
 | [`synthetic.py`](audit/src/dojo_audit/synthetic.py) | Deterministic patient-grouped synthetic cohort generator (`make_dataset`, `make_demo`) for self-tests and the offline `--demo`. |
 | [`selftest.py`](audit/src/dojo_audit/selftest.py) | Four-case planted-shortcut and null-decoy calibration battery (`run_selftest`, `evaluate_selftest_rates`) accepting any callable matching `AuditFn`. |
@@ -231,7 +231,7 @@ mypy src tests
 uv lock --check
 ```
 
-- `pytest` runs the full 92-test suite, including deterministic replay and SHA-256 tamper checks.
+- `pytest` runs the full test suite, including deterministic replay and SHA-256 tamper checks.
 - If you change dependencies in [`audit/pyproject.toml`](audit/pyproject.toml), refresh [`audit/uv.lock`](audit/uv.lock) with `uv lock` and confirm `uv lock --check` passes.
 - The GitHub Actions workflow [`.github/workflows/audit-tests.yml`](.github/workflows/audit-tests.yml) runs `pytest tests/ -v --cov=dojo_audit --cov-report=term-missing` across Python `3.10`, `3.11`, and `3.12`.
 

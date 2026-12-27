@@ -162,6 +162,7 @@ dojo audit \
 
 Optional flags supported by `dojo audit`:
 
+- `--row-id-column exam_id` checks that every CSV or Parquet input contains the same unique exam IDs in the same order. See the [keyed example](audit/README.md#2-audit-local-files).
 - `--label-column`, `--attribute-column`, `--groups-column`: select specific columns from multi-column `.csv` or `.parquet` files.
 - `--seed` (default `0`): random seed for deterministic splits, permutations, and self-tests.
 - `--permutations` (default `200`): number of conditional permutations (`probe` uses `max(500, permutations)` unless `--quick` is set).
@@ -177,8 +178,10 @@ Every run writes `record.json` (JSON without `NaN` values) and `report.html` to 
 - **Inputs and integrity (`inputs`):** task and attribute names, file paths, optional column selections, array shapes and group counts, and lowercase hexadecimal **SHA-256 fingerprints** of every input file (`embeddings`, `labels`, `attribute`, and optional `groups`).
 - **Configuration (`config`):** exact `seed`, `n_permutations`, `n_permutations_probe`, `alpha`, `n_folds` (`5`), `cv_repeats` (`5`), `n_bootstrap` (`2000`), `quick`, and `skip_selftest`.
 - **Environment (`environment`):** Python version, OS platform, and installed versions of `dojo-audit`, `shortkit-ml`, `numpy`, and `torch`.
-- **Pipeline results (`preflight`, `selftest`, `audit`, `verdict`):** all 9 preflight checks, per-case self-test metrics, primary (`probe`) and secondary ShortKit-ML detector statistics/p-values/CIs/flags, and the verdict (`passed`, `warned`, `failed`, or `insufficient_evidence`) with its scope conditions.
+- **Pipeline results (`preflight`, `selftest`, `audit`, `verdict`):** all applicable preflight checks, per-case self-test metrics, primary (`probe`) and secondary ShortKit-ML detector statistics/p-values/CIs/flags, and the verdict (`passed`, `warned`, `failed`, or `insufficient_evidence`) with its scope conditions.
 - **Limitations and runtime (`limitations`, `runtime`):** version 0 interpretation boundaries plus elapsed `seconds` and `peak_memory_mb`.
+
+Replay reads `inputs.row_id_column` when present and repeats the order check. It compares the status of each recorded preflight check, even if the overall verdict remains the same. File fingerprints verify that inputs have not changed since the original run. They cannot establish that the files were aligned when exported. Older records without exam keys can replay as `MISMATCH` when a previous `passed` becomes `warned` or when a cohort fails a new preflight check. Keep the original record and software revision for comparison.
 
 ### Cross-site replay
 
