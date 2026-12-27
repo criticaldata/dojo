@@ -16,7 +16,7 @@ Part of [DOJO (Distributed Open Justice Oversight)](../README.md) by [MIT Critic
 
 Given image embeddings, binary task labels, a sensitive attribute, and optional patient IDs, `dojo` executes a deterministic three-stage pipeline:
 
-1. **Preflight:** Verifies aligned shapes, finite numeric embeddings, no missing values, binary task labels, at least two attribute groups, minimum sample and group sizes, patient-level attribute consistency, and SHA-256 file fingerprints.
+1. **Preflight:** Checks row counts, exam ID order when supplied, patient counts for cross-validation, variation within permutation strata, finite numeric embeddings, no missing values, binary task labels, at least two attribute groups, minimum sample and group sizes, patient-level attribute consistency, and SHA-256 file fingerprints.
 2. **Self-test:** Checks detector calibration on synthetic controls covering three planted shortcut strengths (`planted_weak`, `planted_medium`, `planted_strong`) and one null control (`decoy`).
 3. **Conditional audit:** Runs the ShortKit-ML calibrated conditional audit (stratified by task label and grouped by patient ID when provided) and applies explicit verdict rules.
 
@@ -29,8 +29,8 @@ Each run writes exactly two files to `--out`:
 
 | Status | Condition |
 |---|---|
-| `passed` | Preflight passes, self-test passes (if run), and neither the primary detector (`probe`) nor any secondary detector flags. |
-| `warned` | Preflight and self-test pass, the primary detector (`probe`) does not flag, and one or more secondary detectors flag. |
+| `passed` | Preflight passes, self-test passes (if run), no detector flags, and file inputs have verified exam order. The built-in demo generates all arrays together. |
+| `warned` | Preflight allows the audit, the self-test passes (if run), and the primary detector (`probe`) is clear, but a secondary detector flags or file order is unverified. |
 | `failed` | Preflight and self-test pass, and the primary detector (`probe`) flags shortcut potential (`flag=true` or `p_bh < alpha`). |
 | `insufficient_evidence` | Preflight fails, self-test fails, or the audit did not produce a primary detector result. |
 
@@ -108,6 +108,24 @@ dojo audit \
   --attribute-name race \
   --out runs/my-run
 ```
+
+Without exam IDs, even a permuted embedding matrix can have the right shape. File-based audits without `--row-id-column` (including `.npy` inputs) report unverified order and return `warned` when they would otherwise pass. A primary flag still gives `failed`.
+
+To check order, export a unique exam ID alongside each embedding and in every metadata table. Use a separate patient column for repeated visits. For example, with `exam_id` and only numeric features in `embeddings.csv`, run
+
+```bash
+dojo audit \
+  --embeddings embeddings.csv --row-id-column exam_id \
+  --labels metadata.csv --label-column label \
+  --attribute metadata.csv --attribute-column race \
+  --groups metadata.csv --groups-column patient_id \
+  --task "pleural effusion" --attribute-name race \
+  --out runs/verified
+```
+
+Every input must be a CSV with a header or a Parquet table containing that column exactly once. Missing, duplicate, or out-of-order IDs stop the audit with `insufficient_evidence`. Dojo compares IDs in order without sorting rows, excludes the key from features, and records only the column name for replay. Always keep IDs attached to their original vectors. If values were swapped under unchanged IDs upstream, this check cannot detect it.
+
+Grouped audits require at least one distinct patient per fold. After resolving inconsistent patient attributes by majority vote, at least one permutation stratum must contain different attribute values. Strata use the task label for independent rows and the set of observed labels for each patient in grouped audits.
 
 For multi-column CSV or Parquet files, select columns with `--label-column`, `--attribute-column`, and `--groups-column`. Additional options include `--seed` (default `0`), `--permutations` (default `200`), `--alpha` (default `0.05`), `--quick`, and `--skip-selftest`.
 

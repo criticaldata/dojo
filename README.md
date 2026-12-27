@@ -43,7 +43,7 @@ Version 0 lives in [`audit/`](audit/) as the `dojo-audit` Python package. It run
 1. **Frame the clinical question:** Choose a binary task and sensitive attribute (for example, whether race can be read from pleural effusion chest X-ray embeddings beyond what the task label explains).
 2. **Install locally on CPU:** Install `dojo-audit` on your hospital workstation or laptop with Python 3.10-3.12 and no GPU or external service required.
 3. **Point to local files:** Supply embeddings (`.npy`, `.csv`, or `.parquet`), binary task labels, sensitive attribute values, and optional patient IDs for patient-level splits.
-4. **Run preflight, self-test, and audit:** Dojo validates shapes and group sizes, verifies detector calibration against planted shortcuts and random decoys, and runs the ShortKit-ML conditional audit.
+4. **Run preflight, self-test, and audit:** Dojo checks row counts, exam IDs when supplied, and group sizes, verifies detector calibration against planted shortcuts and random decoys, and runs the ShortKit-ML conditional audit.
 5. **Inspect and verify reruns:** Review the single-page printable `report.html` and schema 0.1 `record.json` (with SHA-256 input fingerprints), and verify exact replay anytime with `dojo rerun`.
 
 ### Quick Start
@@ -69,6 +69,8 @@ dojo audit \
   --out runs/my-run
 dojo rerun runs/my-run/record.json
 ```
+
+For a verified row order, include a unique exam ID in every CSV or Parquet table and use [`--row-id-column`](audit/README.md#2-audit-local-files). With unverified order, an otherwise clear file-based audit returns `warned`.
 
 > **Synthetic data and scope:** The public `--demo` command and [`demo/example-report.html`](demo/example-report.html) run strictly offline on CPU using **synthetic data** generated locally; no clinical or credentialed data is stored in this repository. Version 0 is **detection only**: a flag indicates shortcut potential in the embeddings beyond what the task label explains, not proof that a deployed model relies on it.
 
