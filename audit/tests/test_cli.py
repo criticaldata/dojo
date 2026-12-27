@@ -8,7 +8,7 @@ import pytest
 
 from dojo_audit import cli
 from dojo_audit.adapters import shortkit
-from dojo_audit.record import read_record
+from dojo_audit.record import read_record, write_record
 
 
 def _fake_run_audit(
@@ -446,3 +446,17 @@ def test_unkeyed_files_cannot_get_a_clean_pass(
     assert "unverified" in html
     assert 'pill--warn">Warnings</span>' in html
     assert cli.main([*args, "--row-id-column", "exam"]) == 1
+
+
+def test_rerun_detects_changed_alignment_status(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.setattr(shortkit, "run_audit", _fake_run_audit)
+    assert cli.main(_keyed_args(tmp_path)) == 0
+    path = tmp_path / "run" / "record.json"
+    record = read_record(path)
+    check = next(c for c in record["preflight"]["checks"] if c["name"] == "row_alignment")
+    check["status"] = "warn"
+    write_record(record, path)
+    assert cli.main(["rerun", str(path)]) == 1
+    assert "preflight.row_alignment" in capsys.readouterr().out
