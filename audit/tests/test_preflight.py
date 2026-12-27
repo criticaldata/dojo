@@ -47,7 +47,7 @@ def test_preflight_all_pass() -> None:
     E, Y, A, groups, fps = _make_valid_inputs()
     result = run_preflight(E, Y, A, groups=groups, fingerprints=fps)
     assert result["ok"] is True
-    assert len(result["checks"]) == 9
+    assert len(result["checks"]) == 11
     assert all(check["status"] == "pass" for check in result["checks"])
 
 
@@ -279,3 +279,35 @@ def test_preflight_fails_when_patient_majority_collapses_groups() -> None:
     size_check = _find_check(res_shrink, "group_sizes")
     assert size_check["status"] == "fail"
     assert "majority vote" in size_check["detail"]
+
+
+def test_patient_count_must_support_configured_folds() -> None:
+    E, Y, A, _, _ = _make_valid_inputs(n=600)
+    groups = np.repeat(np.arange(4), 150)
+    result = run_preflight(E, Y, A, groups)
+    assert not result["ok"]
+    assert _find_check(result, "patient_folds")["status"] == "fail"
+    assert run_preflight(E, Y, A, groups, n_folds=4)["ok"]
+
+
+@pytest.mark.parametrize("grouped", [False, True])
+def test_no_exchangeable_attribute_values(grouped: bool) -> None:
+    E, Y, _, _, _ = _make_valid_inputs(n=600)
+    groups = np.arange(600) if grouped else None
+    result = run_preflight(E, Y, Y.copy(), groups)
+    assert not result["ok"]
+    assert _find_check(result, "conditional_overlap")["status"] == "fail"
+    partial = Y.copy()
+    partial[:100] = 1
+    assert run_preflight(E, Y, partial, groups)["ok"]
+
+
+def test_exchangeability_uses_patient_label_patterns_after_majority() -> None:
+    E, _, _, _, _ = _make_valid_inputs(n=600)
+    groups = np.repeat(np.arange(200), 3)
+    Y = np.tile([0, 0, 0, 0, 1, 1], 100)
+    A = np.tile(["a", "a", "b", "b", "b", "b"], 100)
+    result = run_preflight(E, Y, A, groups)
+    assert _find_check(result, "conditional_overlap")["status"] == "fail"
+    A[:3] = "b"
+    assert run_preflight(E, Y, A, groups)["ok"]

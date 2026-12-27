@@ -105,7 +105,7 @@ def _check_shapes(
     return _check(
         "shapes_agree",
         "pass",
-        f"All inputs align on {n_rows} rows (embeddings {n_rows} x {n_dims}){suffix}.",
+        f"All inputs have {n_rows} rows (embeddings {n_rows} x {n_dims}){suffix}.",
     )
 
 
@@ -325,6 +325,36 @@ def apply_patient_majority(A: Any, groups: Any) -> tuple[np.ndarray, int]:
     return out, n_inconsistent
 
 
+def _check_conditional_overlap(
+    labels: np.ndarray, attributes: np.ndarray, groups: np.ndarray | None
+) -> dict[str, str]:
+    by_stratum: dict[frozenset[Any], set[str]] = defaultdict(set)
+    if groups is None:
+        for label, attr in zip(labels, attributes, strict=True):
+            by_stratum[frozenset([label])].add(str(attr))
+    else:
+        patient_labels: dict[str, set[Any]] = defaultdict(set)
+        patient_attributes: dict[str, str] = {}
+        for group, label, attr in zip(groups, labels, attributes, strict=True):
+            patient_labels[str(group)].add(label)
+            patient_attributes[str(group)] = str(attr)
+        for patient, pattern in patient_labels.items():
+            by_stratum[frozenset(pattern)].add(patient_attributes[patient])
+
+    varying = sum(len(values) > 1 for values in by_stratum.values())
+    if not varying:
+        return _check(
+            "conditional_overlap",
+            "fail",
+            "No attribute variation within label strata. Conditional permutations cannot change the attribute.",
+        )
+    return _check(
+        "conditional_overlap",
+        "pass",
+        f"Attribute varies in {varying} of {len(by_stratum)} permutation strata.",
+    )
+
+
 def run_preflight(
     E: Any,
     Y: Any,
@@ -332,6 +362,7 @@ def run_preflight(
     groups: Any | None = None,
     *,
     fingerprints: dict[str, str] | None = None,
+    n_folds: int = 5,
 ) -> dict[str, Any]:
     """Run all preflight input checks and return the preflight status block."""
     e_arr = np.asarray(E)
@@ -343,7 +374,7 @@ def run_preflight(
     patient_check = _check_patient_consistency(a_arr, g_arr)
 
     after_majority = False
-    counts = _group_counts(a_arr)
+    harmonized = a_arr
     if (
         g_arr is not None
         and shapes_check["status"] == "pass"
@@ -351,9 +382,9 @@ def run_preflight(
         and patient_check["status"] == "warn"
     ):
         harmonized, _ = apply_patient_majority(a_arr, g_arr)
-        counts = _group_counts(harmonized)
         after_majority = True
 
+    counts = _group_counts(harmonized)
     checks = [
         shapes_check,
         missing_check,
@@ -365,5 +396,16 @@ def run_preflight(
         patient_check,
         _check_fingerprints(fingerprints),
     ]
+    if shapes_check["status"] == "pass" and missing_check["status"] == "pass":
+        if g_arr is not None:
+            patients = len(set(g_arr.astype(str).tolist()))
+            checks.append(
+                _check(
+                    "patient_folds",
+                    "pass" if patients >= n_folds else "fail",
+                    f"{patients} distinct patients for {n_folds} patient-disjoint folds.",
+                )
+            )
+        checks.append(_check_conditional_overlap(y_arr, harmonized, g_arr))
     ok = all(item["status"] != "fail" for item in checks)
     return {"ok": ok, "checks": checks}

@@ -344,3 +344,24 @@ def test_out_path_pointing_to_existing_file_exits_cleanly(
     capsys.readouterr()
     assert cli.main(["selftest", "--quick", "--out", str(blocker)]) == 1
     assert "not a directory" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("invalid", ["patient_folds", "conditional_overlap"])
+def test_unsupported_cohort_stops_before_selftest(tmp_path: Path, invalid: str) -> None:
+    emb, labels, attr, groups = _write_dataset_files(tmp_path)
+    if invalid == "patient_folds":
+        groups.write_text("patient_id\n" + "0\n0\n1\n1\n2\n2\n3\n3\n" * 30, encoding="utf-8")
+    else:
+        labels.write_text("label\n" + "0\n0\n1\n1\n" * 60, encoding="utf-8")
+    out = tmp_path / "unsupported"
+    args = [
+        "audit", "--embeddings", str(emb), "--labels", str(labels),
+        "--attribute", str(attr), "--attribute-column", "race",
+        "--groups", str(groups), "--out", str(out),
+    ]
+    assert cli.main(args) == 0
+    record = read_record(out / "record.json")
+    assert record["audit"] is None and record["selftest"] is None
+    assert record["verdict"]["status"] == "insufficient_evidence"
+    assert invalid in record["verdict"]["reason"]
+    assert invalid in (out / "report.html").read_text()

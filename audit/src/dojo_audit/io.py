@@ -204,7 +204,9 @@ def load_embeddings(path: str | Path) -> np.ndarray:
     raise ValueError(f"Unsupported embeddings format '{suffix}'. Use one of: {supported}.")
 
 
-def load_column(path: str | Path, column: str | None = None) -> np.ndarray:
+def load_column(
+    path: str | Path, column: str | None = None, *, identifier: bool = False
+) -> np.ndarray:
     """Load a 1D column of labels, attributes, or group IDs from .npy, .csv, or .parquet."""
     file_path = _ensure_exists(path)
     suffix = file_path.suffix.lower()
@@ -224,7 +226,7 @@ def load_column(path: str | Path, column: str | None = None) -> np.ndarray:
         if not rows:
             raise ValueError(f"CSV file is empty: {file_path.name}.")
         if column is not None:
-            frame = pd.read_csv(file_path, header=0)
+            frame = pd.read_csv(file_path, header=0, dtype=str if identifier else None)
             return _select_frame_column(frame, column, file_path)
         n_cols = len(rows[0])
         if n_cols != 1:
@@ -233,7 +235,9 @@ def load_column(path: str | Path, column: str | None = None) -> np.ndarray:
                 f"{file_path.name} has {n_cols} columns ({header_preview}). Specify a column name."
             )
         has_header = _single_column_has_header([row[0] for row in rows])
-        frame = pd.read_csv(file_path, header=0 if has_header else None)
+        frame = pd.read_csv(
+            file_path, header=0 if has_header else None, dtype=str if identifier else None
+        )
         return _series_to_array(frame.iloc[:, 0])
     if suffix == ".parquet":
         frame = _read_parquet(file_path)
@@ -261,7 +265,7 @@ def load_inputs(
     embeddings = load_embeddings(emb_file)
     labels = load_column(lbl_file, column=label_column)
     attribute = load_column(attr_file, column=attribute_column)
-    groups = load_column(grp_file, column=groups_column) if grp_file is not None else None
+    groups = load_column(grp_file, column=groups_column, identifier=True) if grp_file is not None else None
 
     emb_sha = sha256_file(emb_file)
     lbl_sha = sha256_file(lbl_file)

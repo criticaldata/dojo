@@ -130,7 +130,6 @@ def _execute_pipeline(
     population: str,
     data_source: str,
 ) -> tuple[dict[str, Any], dict[str, Any] | None, dict[str, Any] | None, dict[str, str]]:
-    preflight = run_preflight(E, Y, A, groups=groups, fingerprints=fingerprints)
     n_permutations = int(config["n_permutations"])
     n_permutations_probe = int(config.get("n_permutations_probe") or n_permutations)
     seed = int(config["seed"])
@@ -140,6 +139,9 @@ def _execute_pipeline(
     n_bootstrap = int(config.get("n_bootstrap", _DEFAULT_N_BOOTSTRAP))
     quick = bool(config.get("quick", False))
 
+    preflight = run_preflight(
+        E, Y, A, groups=groups, fingerprints=fingerprints, n_folds=n_folds
+    )
     a_for_audit = A
     n_harmonized = 0
     if preflight["ok"] and groups is not None and _has_patient_warning(preflight):
