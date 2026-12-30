@@ -10,6 +10,15 @@ from pathlib import Path
 from mcp.server.fastmcp import FastMCP
 
 mode, marker = sys.argv[1:]
+for key in (
+    "OMP_NUM_THREADS",
+    "MKL_NUM_THREADS",
+    "OPENBLAS_NUM_THREADS",
+    "BLIS_NUM_THREADS",
+    "VECLIB_MAXIMUM_THREADS",
+    "NUMEXPR_NUM_THREADS",
+):
+    assert os.environ[key] == "1"
 app = FastMCP("ShortKit-ML")
 Path(marker).write_text(str(os.getpid()))
 

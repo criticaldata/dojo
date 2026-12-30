@@ -102,10 +102,9 @@ directory after the CPU setup above, run:
 
 ```bash
 python -m pip install -e ".[dev,mcp]"
-export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1
 dojo audit --demo --backend mcp --out runs/mcp
 dojo rerun runs/mcp/record.json
-pytest tests/test_mcp.py -v
+pytest tests/test_mcp*.py tests/test_threads.py -v -rs
 ```
 
 Use a fresh output directory for each MCP run. For the published example
@@ -113,6 +112,18 @@ use Python 3.11.14 and the locked dependencies including scikit-learn 1.9.1.
 The grouped split can change across library versions. For a Linux offline
 test, prefix the installed commands with `unshare -Urn` where supported.
 Installation may need network access. Network policy is external.
+
+Both adapters use one numerical thread for the evaluator. The MCP child
+receives explicit environment settings at startup. Native calls temporarily
+limit PyTorch intra-op threads and BLAS and OpenMP pools visible to
+threadpoolctl, including when the
+shell has conflicting settings. No shell exports are needed. The caller's
+environment and prior pool limits are preserved. Native calls are serialized
+because BLAS limits may affect other threads in the process. Use separate
+processes for concurrent numerical workloads. This policy does not pin the
+total number of OS threads or eliminate differences between library versions.
+If another thread owns a numerical pool and prevents the limit from taking
+effect, the native audit stops. Retry in a separate process.
 
 Only synthetic demos with alpha 0.05 are supported. Each control and the
 eligible cohort start a local stdio child with a 300 second timeout. Only

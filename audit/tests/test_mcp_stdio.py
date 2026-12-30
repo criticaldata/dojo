@@ -41,8 +41,11 @@ def test_recorded_stdio(
     called = tmp_path / "pid.called"
     server = Path(__file__).resolve().parent / "fixtures" / "mcp_replay.py"
     folders: list[Path] = []
+    for key in ("OMP_NUM_THREADS", "MKL_NUM_THREADS", "OPENBLAS_NUM_THREADS"):
+        monkeypatch.setenv(key, "3")
 
     def fixture(**kw: Any) -> Any:
+        assert kw["args"] == ["-I", "-m", "shortcut_detect.mcp_server"]
         folders.append(kw["cwd"])
         kw["args"] = ["-I", str(server), mode, str(marker)]
         return original(**kw)
@@ -76,6 +79,9 @@ def test_recorded_stdio(
 
     if mode == "repeat":
         first = run()
+        if os.name == "posix":
+            with pytest.raises(ProcessLookupError):
+                os.kill(int(marker.read_text()), 0)
         assert first == run()
         assert len(adapter.calls) == 2 and folders[0] != folders[1]
     elif mode == "nonfinite":

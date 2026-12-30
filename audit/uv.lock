@@ -557,6 +557,7 @@ version = "0.0.1"
 source = { editable = "." }
 dependencies = [
     { name = "shortkit-ml" },
+    { name = "threadpoolctl" },
 ]
 
 [package.optional-dependencies]
@@ -584,6 +585,7 @@ requires-dist = [
     { name = "ruff", marker = "extra == 'dev'", specifier = ">=0.1.0" },
     { name = "shortkit-ml", specifier = ">=0.2.1" },
     { name = "shortkit-ml", marker = "extra == 'mcp'", specifier = "==0.2.1" },
+    { name = "threadpoolctl", specifier = ">=3.1" },
 ]
 provides-extras = ["mcp", "parquet", "dev"]
 

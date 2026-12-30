@@ -12,9 +12,13 @@ on:
       - "audit/**"
       - ".github/workflows/audit-tests.yml"
 
+permissions:
+  contents: read
+
 jobs:
   test:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     strategy:
       matrix:
         python-version: ["3.10", "3.11", "3.12"]
@@ -25,6 +29,8 @@ jobs:
 
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 
       - name: Set up Python ${{ matrix.python-version }}
         uses: actions/setup-python@v5
@@ -37,5 +43,51 @@ jobs:
           pip install "torch>=2.2.0,<2.3.0" "torchvision>=0.17.0,<0.18.0" --index-url https://download.pytorch.org/whl/cpu
           pip install -e ".[dev]"
 
-      - name: Run tests
-        run: pytest tests/ -v --cov=dojo_audit --cov-report=term-missing
+      - name: Test the native installation without MCP
+        run: |
+          python -c "import importlib.util as u, sys; sys.exit(int(u.find_spec('mcp') is not None))"
+          bash ci/offline.sh -m pytest tests/ -v -rs --cov=dojo_audit --cov-report=term-missing
+
+  mcp:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: audit
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11.14"
+      - name: Install locked dev and MCP dependencies with CPU-only PyTorch
+        run: |
+          python -m pip install uv==0.12.18
+          uv venv --python "$(command -v python)" .venv
+          source .venv/bin/activate
+          uv lock --check
+          uv pip install --no-deps --index-url https://download.pytorch.org/whl/cpu torch==2.2.2+cpu torchvision==0.17.2+cpu
+          uv export --frozen --extra dev --extra mcp --no-emit-project --no-hashes --no-header --no-annotate |
+            grep -Ev '^(nvidia-|triton==|torch==|torchvision==)' > .venv/constraints.txt
+          uv pip install -c .venv/constraints.txt -e '.[dev,mcp]'
+          uv pip check
+      - name: Check source and tests
+        run: |
+          source .venv/bin/activate
+          ruff check src tests ci
+          mypy src tests ci
+      - name: Run synthetic MCP contracts and three real native and stdio pairs offline
+        run: |
+          source .venv/bin/activate
+          bash ci/offline.sh -c "import mcp, shortcut_detect.mcp_server"
+          bash ci/offline.sh -m pytest tests/test_mcp*.py tests/test_threads.py -v -rs --junitxml=mcp.xml
+          python ci/check_mcp.py mcp.xml
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: synthetic-mcp-junit
+          path: audit/mcp.xml
+          if-no-files-found: error
+          retention-days: 7

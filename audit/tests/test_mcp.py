@@ -38,9 +38,23 @@ def _compare(a: Any, b: Any) -> None:
 
 @pytest.mark.parametrize("seed", [0, 1, 42])
 def test_real_shortkit_parity(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, seed: int) -> None:
-    pytest.importorskip("mcp")
+    mcp = pytest.importorskip("mcp")
     reference = shortkit.run_audit
     calls: list[Any] = []
+    initialize = mcp.ClientSession.initialize
+    servers: list[str] = []
+    parameters = mcp.StdioServerParameters
+    stages: list[Path] = []
+
+    def observe_launch(**kwargs: Any) -> Any:
+        assert kwargs["args"] == ["-I", "-m", "shortcut_detect.mcp_server"]
+        stages.append(kwargs["cwd"])
+        return parameters(**kwargs)
+
+    async def observe_server(session: Any, *args: Any, **kwargs: Any) -> Any:
+        info = await initialize(session, *args, **kwargs)
+        servers.append(info.serverInfo.name)
+        return info
 
     def observe(E: Any, A: Any, Y: Any, groups: Any, **kwargs: Any) -> dict[str, Any]:
         hashes = {}
@@ -53,12 +67,17 @@ def test_real_shortkit_parity(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, s
         return result
 
     monkeypatch.setattr(shortkit, "run_audit", observe)
+    monkeypatch.setattr(mcp.ClientSession, "initialize", observe_server)
+    monkeypatch.setattr(mcp, "StdioServerParameters", observe_launch)
     for backend in ("native", "mcp") if seed != 1 else ("mcp", "native"):
         folder = tmp_path / backend
         args = ["audit", "--demo", "--backend", backend, "--seed", str(seed), "--out", str(folder)]
         assert main(args) == 0
         assert (folder / "report.html").is_file()
     native, external = [read_record(tmp_path / name / "record.json") for name in ("native", "mcp")]
+    assert servers == ["ShortKit-ML"] * 5
+    assert len(set(stages)) == 5 and not any(stage.exists() for stage in stages)
+    assert native["selftest"]["ok"] and native["verdict"]["status"] == "failed"
     for key in ("command", "created_utc", "runtime"):
         del native[key], external[key]
     _compare(native, external)

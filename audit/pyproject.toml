@@ -24,6 +24,7 @@ classifiers = [
 ]
 dependencies = [
     "shortkit-ml>=0.2.1",
+    "threadpoolctl>=3.1",
 ]
 
 [project.optional-dependencies]

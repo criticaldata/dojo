@@ -51,7 +51,17 @@ async def _exchange(folder: Path, arguments: dict[str, Any]) -> tuple[dict[str, 
     from mcp import ClientSession, StdioServerParameters
     from mcp.client.stdio import stdio_client
 
-    env = dict.fromkeys(("OMP_NUM_THREADS", "MKL_NUM_THREADS", "OPENBLAS_NUM_THREADS"), "1")
+    env = dict.fromkeys(
+        (
+            "OMP_NUM_THREADS",
+            "MKL_NUM_THREADS",
+            "OPENBLAS_NUM_THREADS",
+            "BLIS_NUM_THREADS",
+            "VECLIB_MAXIMUM_THREADS",
+            "NUMEXPR_NUM_THREADS",
+        ),
+        str(shortkit.NUMERICAL_THREADS),
+    )
     env.update(HOME=str(folder), TMPDIR=str(folder), MPLCONFIGDIR=str(folder))
     server = StdioServerParameters(
         command=sys.executable,
