@@ -2,10 +2,16 @@ from __future__ import annotations
 
 import base64
 import math
+import re
 import warnings
+from collections.abc import Iterator
+from contextlib import contextmanager
+from importlib import import_module
+from threading import RLock
 from typing import Any
 
 import numpy as np
+import torch
 from shortcut_detect.audit import (
     PRIMARY,
     AuditConfig,
@@ -13,6 +19,7 @@ from shortcut_detect.audit import (
     DetectorResult,
     conditional_audit,
 )
+from shortcut_detect.audit import benjamini_hochberg as benjamini_hochberg
 from shortcut_detect.audit.report import (
     HEADERS,
     LABELS,
@@ -20,6 +27,44 @@ from shortcut_detect.audit.report import (
     _table_rows,
     summary_text,
 )
+from threadpoolctl import threadpool_info, threadpool_limits
+
+NUMERICAL_THREADS = 1
+_pool_lock = RLock()
+
+
+def _torch_mkl_threads() -> int | None:
+    """Read the internal MKL limit when PyTorch exposes it in its CPU diagnostics."""
+    match = re.search(r"mkl_get_max_threads\(\)\s*:\s*([1-9]\d*)", torch.__config__.parallel_info())
+    return int(match[1]) if match else None
+
+
+@contextmanager
+def _numerical_scope() -> Iterator[None]:
+    """Load lazy pools first and cover PyTorch's internally linked MKL too.
+
+    Some BLAS pools are process-wide. Keep overlapping DOJO calls serialized
+    until both the intra-op count and the visible pool limits are restored.
+    An outer pool context may have changed OpenMP independently of MKL.
+    """
+    import_module("sklearn.cluster")
+    with _pool_lock:
+        previous = _torch_mkl_threads() or torch.get_num_threads()
+        with threadpool_limits(limits=NUMERICAL_THREADS):
+            if any(pool["num_threads"] != NUMERICAL_THREADS for pool in threadpool_info()):
+                raise ValueError(
+                    "Cannot limit a numerical thread pool. Run the audit in a separate process."
+                )
+            try:
+                torch.set_num_threads(NUMERICAL_THREADS)
+                if torch.get_num_threads() != NUMERICAL_THREADS or _torch_mkl_threads() not in (
+                    None,
+                    NUMERICAL_THREADS,
+                ):
+                    raise ValueError("Cannot limit PyTorch threads. Run in a separate process.")
+                yield
+            finally:
+                torch.set_num_threads(previous)
 
 
 def _clean_float(value: Any) -> float | None:
@@ -155,13 +200,14 @@ def run_audit(
         cv_repeats=cv_repeats,
     )
     y_encoded = _encode_labels(Y)
-    result = conditional_audit(
-        np.asarray(E),
-        np.asarray(A),
-        y_encoded,
-        config=config,
-        groups=None if groups is None else np.asarray(groups),
-    )
+    with _numerical_scope():
+        result = conditional_audit(
+            np.asarray(E),
+            np.asarray(A),
+            y_encoded,
+            config=config,
+            groups=None if groups is None else np.asarray(groups),
+        )
     return {
         "n": int(result.n),
         "n_groups": int(result.n_groups),

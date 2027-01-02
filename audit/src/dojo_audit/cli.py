@@ -80,6 +80,7 @@ def _format_command(argv: list[str]) -> str:
 
 def _make_selftest_audit_fn(
     *,
+    evaluator: Callable[..., dict[str, Any]] | None = None,
     n_permutations: int,
     seed: int,
     alpha: float,
@@ -93,7 +94,7 @@ def _make_selftest_audit_fn(
         Y: np.ndarray,
         groups: np.ndarray | None,
     ) -> dict[str, Any]:
-        return shortkit.run_audit(
+        return (evaluator or shortkit.run_audit)(
             E,
             A,
             Y,
@@ -119,6 +120,7 @@ def _has_patient_warning(preflight: dict[str, Any]) -> bool:
 
 def _execute_pipeline(
     *,
+    evaluator: Callable[..., dict[str, Any]] | None = None,
     E: np.ndarray,
     Y: np.ndarray,
     A: np.ndarray,
@@ -148,6 +150,7 @@ def _execute_pipeline(
     selftest_block: dict[str, Any] | None = None
     if preflight["ok"] and run_selftest_step:
         selftest_fn = _make_selftest_audit_fn(
+            evaluator=evaluator,
             n_permutations=n_permutations,
             seed=seed,
             alpha=alpha,
@@ -160,7 +163,7 @@ def _execute_pipeline(
     audit_block: dict[str, Any] | None = None
     can_audit = preflight["ok"] and (selftest_block is None or bool(selftest_block.get("ok")))
     if run_audit_step and can_audit:
-        audit_block = shortkit.run_audit(
+        audit_block = (evaluator or shortkit.run_audit)(
             E,
             a_for_audit,
             Y,
@@ -230,6 +233,14 @@ def _run_audit_command(args: argparse.Namespace, argv: list[str]) -> int:
         return 2
 
     file_flags = (args.embeddings, args.labels, args.attribute, args.groups)
+    evaluator = None
+    if args.backend == "mcp":
+        if not args.demo or args.alpha != 0.05 or args.seed < 0:
+            print("Error: MCP requires --demo, alpha 0.05 and a nonnegative seed.", file=sys.stderr)
+            return 2
+        from dojo_audit.adapters.shortkit_mcp import LocalShortKit
+
+        evaluator = LocalShortKit()
     if args.demo and any(value is not None for value in file_flags):
         print("Error: --demo cannot be combined with file input flags.", file=sys.stderr)
         return 2
@@ -242,7 +253,9 @@ def _run_audit_command(args: argparse.Namespace, argv: list[str]) -> int:
 
     try:
         out_dir = _validate_out_dir(args.out)
-    except ValueError as exc:
+        if evaluator is not None and out_dir.exists() and any(out_dir.iterdir()):
+            raise ValueError("Use a fresh output directory for the MCP demo.")
+    except (OSError, ValueError) as exc:
         print(f"Error: {exc}", file=sys.stderr)
         return 1
 
@@ -339,6 +352,7 @@ def _run_audit_command(args: argparse.Namespace, argv: list[str]) -> int:
             data_source = f"local files ({emb_name}, {lbl_name}, {attr_name})"
 
         preflight, selftest_block, audit_block, verdict_block = _execute_pipeline(
+            evaluator=evaluator,
             E=E,
             Y=Y,
             A=A,
@@ -369,6 +383,8 @@ def _run_audit_command(args: argparse.Namespace, argv: list[str]) -> int:
         runtime=runtime,
     )
     try:
+        if evaluator is not None:
+            evaluator.write_evidence(rec, out_dir)
         record_path, report_path = _write_outputs(rec, out_dir)
     except OSError as exc:
         print(f"Error: could not write outputs to {out_dir}: {exc}", file=sys.stderr)
@@ -815,6 +831,7 @@ def build_parser() -> argparse.ArgumentParser:
     audit_parser.add_argument("--attribute-column", type=str, default=None, help="Column name in a multi-column attribute file.")
     audit_parser.add_argument("--groups-column", type=str, default=None, help="Column name in a multi-column groups file.")
     audit_parser.add_argument("--demo", action="store_true", help="Run offline on synthetic chest X-ray style demo data.")
+    audit_parser.add_argument("--backend", choices=("native", "mcp"), default="native", help="Optional local ShortKit MCP demo. Rerun always cross-checks natively.")
     audit_parser.add_argument("--out", type=str, required=True, help="Output directory for record.json and report.html.")
     audit_parser.add_argument("--task", type=str, default="pleural effusion", help="Task label name for the report.")
     audit_parser.add_argument("--attribute-name", type=str, default="race", help="Sensitive attribute name for the report.")

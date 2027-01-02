@@ -20,7 +20,7 @@ Given image embeddings, binary task labels, a sensitive attribute, and optional 
 2. **Self-test:** Checks detector calibration on synthetic controls covering three planted shortcut strengths (`planted_weak`, `planted_medium`, `planted_strong`) and one null control (`decoy`).
 3. **Conditional audit:** Runs the ShortKit-ML calibrated conditional audit (stratified by task label and grouped by patient ID when provided) and applies explicit verdict rules.
 
-Each run writes exactly two files to `--out`:
+Each native run writes two files to `--out`:
 
 - `report.html`: one self-contained, printable page containing the verdict, detector table and figure, self-test battery, preflight checks, limitations, and input fingerprints.
 - `record.json`: a deterministic schema 0.1 run record that `dojo rerun` replays to verify exact reproduction.
@@ -93,6 +93,58 @@ For a faster check (quick self-test size and matching probe permutations):
 ```bash
 dojo audit --demo --quick --out runs/demo
 ```
+
+### Optional local ShortKit MCP demo
+
+The native backend remains the default. To exercise the installed ShortKit-ML
+0.2.1 server, install the optional SDK in the same environment. From this
+directory after the CPU setup above, run:
+
+```bash
+python -m pip install -e ".[dev,mcp]"
+dojo audit --demo --backend mcp --out runs/mcp
+dojo rerun runs/mcp/record.json
+pytest tests/test_mcp*.py tests/test_threads.py -v -rs
+```
+
+Use a fresh output directory for each MCP run. For the published example
+use Python 3.11.14 and the locked dependencies including scikit-learn 1.9.1.
+The grouped split can change across library versions. For a Linux offline
+test, prefix the installed commands with `unshare -Urn` where supported.
+Installation may need network access. Network policy is external.
+
+Both adapters use one numerical thread for the evaluator. The MCP child
+receives explicit environment settings at startup. Native calls temporarily
+limit PyTorch intra-op threads and BLAS and OpenMP pools visible to
+threadpoolctl, including when the
+shell has conflicting settings. No shell exports are needed. The caller's
+environment is preserved. Native calls are serialized
+because BLAS limits may affect other threads in the process. Use separate
+processes for concurrent numerical workloads. This policy does not pin the
+total number of OS threads or eliminate differences between library versions.
+If another thread owns a numerical pool and prevents the limit from taking
+effect, the native audit stops. Retry in a separate process.
+
+**Nested thread limits on Linux.** In a fresh process, PyTorch's internal
+MKL limit can initially follow OpenMP. If the first native call runs inside
+an outer `threadpool_limits(2)` scope, PyTorch can retain that two-thread
+MKL setting after the outer scope restores OpenMP. The adapter restores the
+limit it saw at entry. Run the first audit outside nested limits or use a
+separate process when the caller needs its original MKL behavior.
+
+Only synthetic demos with alpha 0.05 are supported. Each control and the
+eligible cohort start a local stdio child with a 300 second timeout. Only
+the discovered `run_audit` tool receives temporary NPY paths and parameters.
+The SDK and server run with local user permissions. Do not supply private data.
+An unavailable or incompatible tool fails the command without native fallback.
+The expected planted finding is FAILED with successful execution.
+
+The additional `mcp.json` preserves responses and input hashes in call order
+(weak, medium, strong, decoy, cohort by default). The record and report use
+the standard verdict and schema. Rerun checks against the native evaluator.
+Repeat the MCP command with a new output path to exercise the transport again.
+The real parity test checks the input hashes, all detector rows, controls,
+verdict and limitations. It skips when the optional SDK is absent.
 
 ### 2. Audit Local Files
 

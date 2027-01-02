@@ -24,9 +24,11 @@ classifiers = [
 ]
 dependencies = [
     "shortkit-ml>=0.2.1",
+    "threadpoolctl>=3.1",
 ]
 
 [project.optional-dependencies]
+mcp = ["shortkit-ml==0.2.1", "mcp==1.30.0", "jsonschema>=4.20"]
 parquet = [
     "pyarrow>=14.0.0,<20.0.0",
 ]
