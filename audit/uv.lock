@@ -568,6 +568,7 @@ dev = [
     { name = "ruff" },
 ]
 mcp = [
+    { name = "jsonschema" },
     { name = "mcp" },
     { name = "shortkit-ml" },
 ]
@@ -577,6 +578,7 @@ parquet = [
 
 [package.metadata]
 requires-dist = [
+    { name = "jsonschema", marker = "extra == 'mcp'", specifier = ">=4.20" },
     { name = "mcp", marker = "extra == 'mcp'", specifier = "==1.30.0" },
     { name = "mypy", marker = "extra == 'dev'", specifier = ">=1.5.0" },
     { name = "pyarrow", marker = "extra == 'parquet'", specifier = ">=14.0.0,<20.0.0" },

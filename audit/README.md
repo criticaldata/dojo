@@ -118,12 +118,19 @@ receives explicit environment settings at startup. Native calls temporarily
 limit PyTorch intra-op threads and BLAS and OpenMP pools visible to
 threadpoolctl, including when the
 shell has conflicting settings. No shell exports are needed. The caller's
-environment and prior pool limits are preserved. Native calls are serialized
+environment is preserved. Native calls are serialized
 because BLAS limits may affect other threads in the process. Use separate
 processes for concurrent numerical workloads. This policy does not pin the
 total number of OS threads or eliminate differences between library versions.
 If another thread owns a numerical pool and prevents the limit from taking
 effect, the native audit stops. Retry in a separate process.
+
+**Nested thread limits on Linux.** In a fresh process, PyTorch's internal
+MKL limit can initially follow OpenMP. If the first native call runs inside
+an outer `threadpool_limits(2)` scope, PyTorch can retain that two-thread
+MKL setting after the outer scope restores OpenMP. The adapter restores the
+limit it saw at entry. Run the first audit outside nested limits or use a
+separate process when the caller needs its original MKL behavior.
 
 Only synthetic demos with alpha 0.05 are supported. Each control and the
 eligible cohort start a local stdio child with a 300 second timeout. Only

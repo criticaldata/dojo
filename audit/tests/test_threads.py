@@ -49,11 +49,18 @@ def test_native_thread_scope(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(shortkit, "conditional_audit", interrupted)
     previous = torch.get_num_threads()
     prior_mkl = shortkit._torch_mkl_threads()
+    # Exercise the first call outside any nested limit. On a cold process
+    # MKL can follow OpenMP until torch.set_num_threads sets its own limit.
+    # Establish that state here instead of relying on an earlier test.
+    run()
+    assert torch.get_num_threads() == previous
+    assert shortkit._torch_mkl_threads() == prior_mkl
     with threadpool_limits(limits=3 if prior_mkl == 2 else 2):
         initial = threadpool_info()
+        outer_mkl = shortkit._torch_mkl_threads()
         run()
         assert threadpool_info() == initial
-        assert shortkit._torch_mkl_threads() == prior_mkl
+        assert shortkit._torch_mkl_threads() == outer_mkl
     assert torch.get_num_threads() == previous
     assert shortkit._torch_mkl_threads() == prior_mkl
     initial = threadpool_info()
