@@ -56,7 +56,35 @@ dojo audit --demo --out runs/demo
 dojo rerun runs/demo/record.json
 ```
 
-**Run on local real data** (`.npy`, `.csv`, or `.parquet`; nothing leaves your machine):
+#### Optional ShortKit MCP demo
+
+Use the default Python backend for local data. To try the same synthetic audit
+through a local ShortKit-ML server, follow the [CPU setup](audit/README.md)
+and run these commands from the `audit/` directory in your checkout:
+
+```bash
+python -m pip install -e ".[dev,mcp]"
+dojo audit --demo --backend mcp --out runs/mcp
+dojo rerun runs/mcp/record.json
+```
+
+The MCP backend supports only the grouped synthetic demo at alpha 0.05.
+Installation may require network access. The audit runs locally over stdio
+and stops if the server is unavailable or incompatible. Do not supply private data.
+
+- **Interpret the result.** A successful demo returns a `FAILED` audit verdict
+  because the synthetic data contains a deliberately planted shortcut.
+- **Inspect the evidence.** Alongside the standard report and `record.json`,
+  `mcp.json` stores input hashes and server responses in call order.
+- **Verify the run.** `dojo rerun` checks the result with the native evaluator.
+  To test the MCP connection again, repeat the audit with a fresh output directory.
+
+See the [MCP guide](audit/README.md#optional-local-shortkit-mcp-demo) for
+dependency versions, thread settings and parity tests.
+
+#### Audit local data with the native backend
+
+Use local `.npy`, `.csv`, or `.parquet` files.
 
 ```bash
 dojo audit \
@@ -109,7 +137,6 @@ dojo rerun runs/my-run/record.json
 
 - Leo Anthony Celi, Principal Investigator ([lceli@mit.edu](mailto:lceli@mit.edu))
 - Sebastián Cajas Ordóñez ([sebasmos@mit.edu](mailto:sebasmos@mit.edu))
-- Yehudhah Rodriguez ([yehudhah.rodriguez@yachaytech.edu.ec](mailto:yehudhah.rodriguez@yachaytech.edu.ec))
 
 For collaboration, contributions, or institutional questions, [open an issue](https://github.com/criticaldata/dojo/issues).
 
